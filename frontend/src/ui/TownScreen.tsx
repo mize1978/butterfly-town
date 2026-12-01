@@ -202,7 +202,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
                 {playthrough && <span className="badge town-status">{statusLabel(playthrough)}</span>}
                 {placed?.away.map((r) => <span key={r.key} className="badge resident-away">{awayLine(r)}</span>)}
                 <span className="badge">ゲスト・位置と修理は保存なし</span>
-                {badge && <span className="badge errand-badge" aria-live="polite">{badge}</span>}
+                <span className="badge errand-badge" aria-live="polite">{badge}</span>
               </div>
               {playthrough && (
                 <div className="slot-bar">

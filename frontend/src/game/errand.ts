@@ -51,9 +51,9 @@ export const START: Repair = { accepted: false, collected: [], placed: [], rotat
 export const partsInTown = (r: Repair): PartId[] => (r.accepted ? PART_IDS.filter((id) => !r.collected.includes(id)) : []);
 export const missingParts = (r: Repair): PartId[] => PART_IDS.filter((id) => !r.collected.includes(id));
 
-// 情報欄に出す依頼の札（受ける前は出さない）
-export function errandBadge(r: Repair): string | null {
-  if (!r.accepted) return null;
+// 情報欄に出す依頼の札。受ける前は、初めての人にも歩く理由が分かるよう、次にすることを出す
+export function errandBadge(r: Repair): string {
+  if (!r.accepted) return "スクーター修理屋で話を聞く";
   if (r.done) return "依頼：スクーター修理完了";
   const held = `依頼：部品 ${r.collected.length}/${PART_IDS.length}`;
   return r.collected.length === PART_IDS.length ? `${held}・作業台へ` : held;
