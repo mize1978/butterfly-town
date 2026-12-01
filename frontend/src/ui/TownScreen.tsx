@@ -9,7 +9,7 @@ import type { TimeSlot } from "../api/time-slot";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
-import { accept, collect, isResidentSpot, PART_IDS, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { accept, collect, errandBadge, isResidentSpot, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import { awayLine, placeResidents, talkTitle } from "../game/residents";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
@@ -39,13 +39,6 @@ const FRAME_LABEL: Record<"menu" | "shop" | "bench" | "budget", string> = { menu
 const frameLabel = (o: Exclude<Overlay, null>) =>
   (isResidentSpot(o as SpotId) ? "住民との会話" : partOfSpot(o as SpotId) ? "部品の発見" : FRAME_LABEL[o as keyof typeof FRAME_LABEL]);
 
-// 依頼の進み具合の札（受ける前は出さない）
-function errandBadge(r: Repair): string | null {
-  if (!r.accepted) return null;
-  if (r.done) return "依頼：スクーター修理完了";
-  const held = `依頼：部品 ${r.collected.length}/${PART_IDS.length}`;
-  return r.collected.length === PART_IDS.length ? `${held}・作業台へ` : held;
-}
 // スクーター修理の返答を作り直す目印（状態が変わったら会話を最初から出す）
 const replyKey = (r: Repair) => (!r.accepted ? "offered" : r.done ? "done" : `collecting-${r.collected.length}`);
 const noop = () => () => {};
