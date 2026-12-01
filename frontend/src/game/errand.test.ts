@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
 import { allowed } from "../core/world";
 import {
-  accept, collect, finish, missingParts, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
+  accept, collect, errandBadge, finish, missingParts, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
   type Outcome, type PartId, type Repair
 } from "./errand";
 import { SAMPLE_RESIDENT, TALK_RANGE } from "./sample-resident";
@@ -234,5 +234,20 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     s.pause();
     expect(s.tapSpot(onShop)).toBe(false);
     expect(ids).toEqual([]);
+  });
+});
+
+describe("情報欄の依頼の札（#66）", () => {
+  it("依頼を受ける前から、次にすること「スクーター修理屋で話を聞く」を出す", () => {
+    expect(errandBadge(START)).toBe("スクーター修理屋で話を聞く");
+  });
+
+  it("受けた後・部品がそろった後・修理完了後の札は、これまでどおり", () => {
+    const accepted = chain(START, accept);
+    expect(errandBadge(accepted)).toBe("依頼：部品 0/4");
+    expect(errandBadge(chain(accepted, (r) => collect(r, "wheel")))).toBe("依頼：部品 1/4");
+    const all = allCollected();
+    expect(errandBadge(all)).toBe("依頼：部品 4/4・作業台へ");
+    expect(errandBadge(finish(solve(all)).next)).toBe("依頼：スクーター修理完了");
   });
 });
