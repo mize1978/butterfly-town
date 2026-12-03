@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
 import { allowed } from "../core/world";
 import {
-  accept, collect, errandBadge, finish, missingParts, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
+  accept, canAskAboutParts, collect, errandBadge, finish, missingParts, partHint, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
   type Outcome, type PartId, type Repair
 } from "./errand";
 import { SAMPLE_RESIDENT, TALK_RANGE } from "./sample-resident";
@@ -249,5 +249,52 @@ describe("情報欄の依頼の札（#66）", () => {
     const all = allCollected();
     expect(errandBadge(all)).toBe("依頼：部品 4/4・作業台へ");
     expect(errandBadge(finish(solve(all)).next)).toBe("依頼：スクーター修理完了");
+  });
+});
+
+describe("住民に聞く「部品のこと」（#64）", () => {
+  const KEYS = ["a", "b", "c"]; // 街の住民3人
+
+  it("「部品のこと」は依頼を受けてから修理が終わるまでだけ聞ける", () => {
+    expect(canAskAboutParts(START)).toBe(false);
+    const accepted = chain(START, accept);
+    expect(canAskAboutParts(accepted)).toBe(true);
+    expect(canAskAboutParts(allCollected())).toBe(true);
+    expect(canAskAboutParts(finish(solve(allCollected())).next)).toBe(false);
+  });
+
+  it("返事は、まだ見つけていない部品のヒント（見つけた部品のヒントは出さない）", () => {
+    let r = chain(START, accept);
+    for (let n = 0; n < PART_IDS.length; n++) {
+      for (const key of KEYS) {
+        const h = partHint(r, key);
+        expect(h.part, `${n}個目・住民${key}`).not.toBeNull();
+        expect(r.collected).not.toContain(h.part);
+      }
+      r = chain(r, (x) => collect(x, partHint(x, "a").part!)); // ヒントの部品を拾って次へ
+    }
+  });
+
+  it("部品が2つ以上残っていれば、住民によって違う部品のヒントを聞ける", () => {
+    const accepted = chain(START, accept);
+    expect(new Set(KEYS.map((k) => partHint(accepted, k).part)).size).toBeGreaterThan(1);
+  });
+
+  it("ヒントは場所の名前を直接言わず、場所の特徴で言う", () => {
+    const accepted = chain(START, accept);
+    for (const id of PART_IDS) {
+      const r = chain(accepted, ...PART_IDS.filter((x) => x !== id).map((x) => (s: Repair) => collect(s, x))); // id だけ残す
+      const h = partHint(r, "a");
+      expect(h.part).toBe(id);
+      const text = h.lines.map((l) => l.text).join("");
+      expect(text, id).not.toContain(PARTS[id].where);
+      expect(h.lines[0].speaker).toBe("resident");
+    }
+  });
+
+  it("全部見つけたら、ヒントの代わりに作業台へ行くよう返す", () => {
+    const h = partHint(allCollected(), "b");
+    expect(h.part).toBeNull();
+    expect(h.lines.map((l) => l.text).join("")).toContain("作業台");
   });
 });

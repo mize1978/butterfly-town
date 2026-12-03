@@ -9,7 +9,7 @@ import type { TimeSlot } from "../api/time-slot";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
-import { accept, collect, errandBadge, isResidentSpot, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { accept, canAskAboutParts, collect, errandBadge, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import { awayLine, placeResidents, talkTitle } from "../game/residents";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
@@ -251,9 +251,12 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
             </div>
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
             {talking && (
-              // 話題を選ぶ会話は #32。それまでは、どの住民でも同じサンプル会話を出す（選んだ住民の名前と、サンプルであることを出す）
+              // 話題を選ぶ会話（実LLM）は #32。それまでは、どの住民でも同じサンプル会話を出す（選んだ住民の名前と、サンプルであることを出す）。
+              // 依頼を受けてから修理が終わるまでは「部品のこと」も選べ、返事は住民ごとに決まった固定のヒント（#64）
               <ConversationView title={talkTitle(talking.name)} speaker={talking.name} badge="サンプル会話・AI未接続"
-                lines={SAMPLE_RESIDENT.lines} onClose={() => close(talkButton)} />
+                lines={SAMPLE_RESIDENT.lines}
+                topics={canAskAboutParts(repair) ? [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, { label: "部品のこと", lines: partHint(repair, talking.key).lines }] : undefined}
+                onClose={() => close(talkButton)} />
             )}
             {overlay === "shop" && (
               // 返答は依頼の状態ごとに変わる。受けると、同じウィンドウで次の状態の返答を最初から出す（key で作り直す）。

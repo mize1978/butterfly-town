@@ -153,3 +153,21 @@ export function shopReply(r: Repair): Reply {
 export const partFind = (id: PartId): readonly SampleLine[] => [
   { speaker: "note", text: `${PARTS[id].name}を見つけた。スクーター修理に頼まれていた部品のようだ。` }
 ];
+
+// 住民に聞く「部品のこと」（#64）。返事は LLM ではなく、ゲームの処理で決めた固定のヒント（#32 の話題を選ぶ会話とは別）。
+// 聞けるのは依頼を受けてから修理が終わるまで。場所は直接言わず、場所の特徴で言う
+const PART_HINTS: Record<PartId, string> = {
+  wheel: "下へ降りる段のところで、丸くて黒いものが転がってるのを見たよ。",
+  belt: "水の流れる音がするほうで、細長い輪っかが落ちてたな。",
+  battery: "お店の前の石畳で、四角くて重そうな箱を見かけたよ。",
+  cover: "右のほうの、上へ続く段のそばで、板みたいなものが光ってた。"
+};
+export const canAskAboutParts = (r: Repair): boolean => r.accepted && !r.done;
+// まだ見つけていない部品から、住民ごとに1つ選んでヒントを返す（住民によって違う部品を聞ける）。全部見つけたら作業台へ促す
+export function partHint(r: Repair, residentKey: string): { part: PartId | null; lines: readonly SampleLine[] } {
+  const missing = missingParts(r);
+  if (!missing.length) return { part: null, lines: [{ speaker: "resident", text: "部品はもう全部そろったんだね。スクーター修理屋の作業台へ持っていくといいよ。" }] };
+  const seed = [...residentKey].reduce((n, c) => n + c.charCodeAt(0), 0);
+  const part = missing[seed % missing.length];
+  return { part, lines: [{ speaker: "resident", text: PART_HINTS[part] }, { speaker: "note", text: `${PARTS[part].name}のありかのヒントを聞いた。` }] };
+}

@@ -265,6 +265,7 @@ p { margin: 0; }
   .talk-foot { flex: none; }
   .talk-buttons { width: 100%; }
   .talk-buttons .btn { flex: 1 1 0; min-width: 0; min-height: 44px; }
+  .talk-buttons .talk-topic { padding-inline: 8px; white-space: nowrap; } /* 話題の候補（「部品のこと」など）を1行に収める */
 }
 @media (max-height: 480px) {
   .bar { min-height: 48px; padding-block: 2px; } /* 横画面はさらに詰める（ボタンの押せる範囲 44px は保つ） */
