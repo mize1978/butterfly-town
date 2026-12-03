@@ -4,6 +4,9 @@ class Playthrough < ApplicationRecord
   MISSION = "festival" # MVP のミッションは1本
   TIME_SLOTS = 15      # 時間帯 0〜14
   INTERVENTIONS = 3
+  # 祭りの成功ライン（#34）：最後の時間帯を確定したときの進み具合（成立した作業の数）がこれ以上なら成功。
+  # 決まった応答では、介入なし＝6・うまい介入（最初の時間帯に住民aへ e2 のうわさ）＝8・まずい組み合わせ＝4
+  SUCCESS_PROGRESS = 7
 
   belongs_to :guest, optional: true
   has_many :residents, dependent: :destroy
@@ -13,8 +16,15 @@ class Playthrough < ApplicationRecord
   has_many :time_slot_runs, dependent: :destroy
 
   scope :in_progress, -> { where(status: "in_progress") }
+  scope :finished, -> { where(status: "finished") }
 
   def self.current_for(guest) = guest.playthroughs.in_progress.find_by(mission_key: MISSION)
+
+  # 最後に終えた街（#34 の振り返り）。もう一度遊んで新しい街を始めた後も見られる
+  def self.last_finished_for(guest) = guest.playthroughs.finished.where(mission_key: MISSION).order(finished_at: :desc, id: :desc).first
+
+  # 勝敗（#34）。成立した作業で数えた進み具合が成功ライン以上なら成功
+  def self.result_for(progress) = progress >= SUCCESS_PROGRESS ? "success" : "failure"
 
   # ゲストの進行中の街を返す。無ければ初期状態（住民3人・最初の場所・最初の記憶）で作る。作ったときは2つ目の値が true
   def self.start_for!(guest)
@@ -45,6 +55,8 @@ class Playthrough < ApplicationRecord
       time_index: time_index,
       time_slots: TIME_SLOTS,
       festival_progress: festival_progress,
+      success_progress: SUCCESS_PROGRESS,
+      result: result, # 終わるまでは nil（#34）
       interventions_left: INTERVENTIONS - interventions_used,
       residents: residents.sort_by { ResidentCatalog.keys.index(_1.key) }.map { { key: _1.key, location_key: _1.location_key } }
     }
