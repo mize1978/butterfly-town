@@ -6,9 +6,9 @@ import { interventionLines, relationshipChanges, timeline, verdict } from "../ga
 import { Frame } from "./Frame";
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "none" } | { status: "ready"; result: FestivalResult };
-type Props = { onRetry: () => void; onTitle: () => void; starting: boolean };
+type Props = { onRetry: () => void; onTitle: () => void; starting: boolean; retryError?: string | null };
 
-export function ResultScreen({ onRetry, onTitle, starting }: Props) {
+export function ResultScreen({ onRetry, onTitle, starting, retryError = null }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -22,10 +22,13 @@ export function ResultScreen({ onRetry, onTitle, starting }: Props) {
   }, [attempt]);
 
   const actions = (
+    <>
+    {retryError && <p className="status error" role="alert">{retryError}</p>}
     <div className="actions">
       <button type="button" className="btn primary" onClick={onRetry} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "もう一度遊ぶ →"}</button>
       <button type="button" className="btn" onClick={onTitle}>トップへ戻る</button>
     </div>
+    </>
   );
 
   return (
