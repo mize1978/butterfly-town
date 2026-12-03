@@ -7,6 +7,7 @@ import type { Point, Town } from "../core/world";
 import { isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, START, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
 import type { PlacedResident } from "./residents";
 import { hitsResident, hitsTag, TALK_RANGE, type Rect } from "./sample-resident";
+import { startFlight, stepFlight, type Flight } from "./butterfly";
 
 // 描いている名札の範囲（論理座標）。タップで選ぶ当たり判定に足す
 export type Tags = Partial<Record<SpotId, Rect>>;
@@ -27,6 +28,7 @@ export class Session {
   private listeners = new Set<() => void>();
 
   private residentList: readonly PlacedResident[]; // 街の絵の上にいる住民（Rails が確定した場所に置いたもの・#31）
+  butterfly: Flight | null = null; // 介入で放った蝶（#65）。飛んでいる間だけ
 
   constructor(readonly town: Town, residents: readonly PlacedResident[] = []) {
     this.residentList = residents;
@@ -138,9 +140,13 @@ export class Session {
     return out;
   }
 
+  // 介入が確定したら蝶を放つ（#65）。to：行き先（null なら上へ飛んでいく）。reduced：動きを減らす設定
+  releaseButterfly(to: Point | null, reduced: boolean) { this.butterfly = startFlight(this.sim.pos, to, reduced); }
+
   tick(dt: number) {
     // 止めている間も時間は進める（入力が無いので動かず、待機姿勢へ移る）
     this.sim.step(dt);
+    if (this.butterfly) this.butterfly = stepFlight(this.butterfly, dt);
     if (!this.paused) this.sinceResume += dt;
     this.view = follow(this.town, this.view, this.sim.pos, dt, this.size);
     if (!this.walked && this.sim.moving) { this.walked = true; this.notify(); }
