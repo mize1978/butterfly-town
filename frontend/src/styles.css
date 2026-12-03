@@ -74,6 +74,20 @@ p { margin: 0; }
 .howto { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; margin: 0; line-height: 1.6; }
 .howto dt { font-weight: 700; }
 .howto dd { margin: 0; }
+/* 祭りの結果・振り返り（#34） */
+.result-verdict { border-radius: 12px; padding: 16px 20px; background: #fbf7ec; border: 2px solid var(--forest); }
+.result-verdict.failure { border-color: var(--note); }
+.result-verdict h1 { margin: 0 0 4px; font-size: 26px; color: var(--forest); }
+.result-verdict.failure h1 { color: var(--note); }
+.result-verdict p { margin: 0; }
+.result-section h2 { font-size: 17px; margin: 0 0 6px; color: var(--forest); }
+.result-section ul { margin: 0; padding-left: 1.2em; line-height: 1.7; }
+.result-timeline { margin: 0; padding: 0; list-style: none; line-height: 1.7; }
+.result-pairs { margin: 0; display: grid; gap: 8px; }
+.result-pairs dt { font-weight: 700; }
+.result-pairs dd { margin: 0; }
+.result-timeline .slot-title { font-weight: 700; margin-right: 6px; }
+.slot-button.result-button small { color: inherit; opacity: .85; }
 
 /* S04 着せ替え */
 .dress-grid { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: 24px; align-items: start; }

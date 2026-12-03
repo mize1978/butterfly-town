@@ -14,9 +14,10 @@ import { DressScreen } from "./DressScreen";
 import { Frame } from "./Frame";
 import { HowToScreen } from "./HowToScreen";
 import { TitleScreen } from "./TitleScreen";
+import { ResultScreen } from "./ResultScreen";
 import { TownScreen } from "./TownScreen";
 
-export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "register" | "login";
+export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "result" | "register" | "login";
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("checking");
@@ -102,6 +103,8 @@ export function App() {
       return <AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} />;
     case "howto": return <HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} />;
     case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
-    case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} />;
+    case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
+    // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ入口：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
+    case "result": return <ResultScreen onRetry={start} onTitle={() => setScreen("title")} starting={starting} />;
   }
 }
