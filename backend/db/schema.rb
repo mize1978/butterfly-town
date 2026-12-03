@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,9 +73,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_000001) do
     t.bigint "ai_call_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "conversation_id"
     t.index ["ai_call_id"], name: "index_conversation_messages_on_ai_call_id"
+    t.index ["conversation_id"], name: "index_conversation_messages_on_conversation_id"
     t.index ["playthrough_id"], name: "index_conversation_messages_on_playthrough_id"
     t.check_constraint "time_index >= 0 AND time_index <= 14", name: "conversation_messages_time_index"
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.bigint "playthrough_id", null: false
+    t.string "resident_key", null: false
+    t.string "topic", null: false
+    t.integer "time_index", null: false
+    t.integer "base_state_version", null: false
+    t.string "status", default: "pending", null: false
+    t.string "request_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["playthrough_id", "request_id"], name: "index_conversations_on_playthrough_id_and_request_id", unique: true
+    t.index ["playthrough_id", "time_index"], name: "index_conversations_one_per_time_slot", unique: true, where: "((status)::text = ANY ((ARRAY['pending'::character varying, 'answered'::character varying])::text[]))"
+    t.index ["playthrough_id"], name: "index_conversations_on_playthrough_id"
+    t.index ["playthrough_id"], name: "index_conversations_one_pending_per_playthrough", unique: true, where: "((status)::text = 'pending'::text)"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'answered'::character varying, 'discarded'::character varying]::text[])", name: "conversations_status"
+    t.check_constraint "time_index >= 0 AND time_index <= 14", name: "conversations_time_index"
   end
 
   create_table "guests", force: :cascade do |t|
@@ -219,7 +239,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_000001) do
   add_foreign_key "ai_calls", "time_slot_runs"
   add_foreign_key "ai_calls", "users"
   add_foreign_key "conversation_messages", "ai_calls"
+  add_foreign_key "conversation_messages", "conversations"
   add_foreign_key "conversation_messages", "playthroughs"
+  add_foreign_key "conversations", "playthroughs"
   add_foreign_key "memories", "residents"
   add_foreign_key "memories", "world_events", column: "source_event_id"
   add_foreign_key "playthroughs", "guests"

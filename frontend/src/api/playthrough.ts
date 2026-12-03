@@ -11,6 +11,7 @@ export type PlaythroughState = {
   interventionsLeft: number;
   residents: ResidentState[];
   result?: "success" | "failure"; // 終わった街の勝敗（#34）。進行中は無い
+  talkAvailable?: boolean; // この時間帯に、まだ住民と話せるか（1時間帯に会話1回・#32）
 };
 
 const URL = "/api/v1/playthrough";
@@ -32,6 +33,7 @@ export function parsePlaythrough(body: unknown): PlaythroughState {
     residents: residents.map((r) => ({ key: r.key as string, locationKey: r.location_key as string }))
   };
   if (body.result === "success" || body.result === "failure") state.result = body.result;
+  if (typeof body.talk_available === "boolean") state.talkAvailable = body.talk_available;
   return state;
 }
 

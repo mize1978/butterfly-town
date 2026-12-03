@@ -35,5 +35,5 @@ export function placeResidents(town: Town, residents: readonly ResidentState[]):
 
 export const awayLine = (r: AwayResident) => `${r.name}：${r.where}`;
 
-// 住民との会話の見出し。話題を選ぶ会話（#32）ができるまでは、どの住民でも同じサンプル会話を出す
-export const talkTitle = (name: string) => `${name}との会話（サンプル・AI未接続）`;
+// 住民との会話の見出し（#32）。返事はいまは決まった返事で、実LLM（#30）にはまだつないでいない
+export const talkTitle = (name: string) => `${name}との会話（決まった返事・AI未接続）`;

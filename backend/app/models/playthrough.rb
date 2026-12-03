@@ -13,6 +13,7 @@ class Playthrough < ApplicationRecord
   has_many :world_events, dependent: :destroy
   has_many :relationships, dependent: :destroy
   has_many :conversation_messages, dependent: :destroy
+  has_many :conversations, dependent: :destroy
   has_many :time_slot_runs, dependent: :destroy
 
   scope :in_progress, -> { where(status: "in_progress") }
@@ -49,6 +50,8 @@ class Playthrough < ApplicationRecord
     [ current_for(guest) || raise, false ]
   end
 
+  def talk_available? = status == "in_progress" && !conversations.where(time_index: time_index, status: %w[pending answered]).exists?
+
   def state
     {
       status: status,
@@ -58,6 +61,7 @@ class Playthrough < ApplicationRecord
       success_progress: SUCCESS_PROGRESS,
       result: result, # 終わるまでは nil（#34）
       interventions_left: INTERVENTIONS - interventions_used,
+      talk_available: talk_available?, # この時間帯に、まだ住民と話せるか（1時間帯に会話1回・#32）
       residents: residents.sort_by { ResidentCatalog.keys.index(_1.key) }.map { { key: _1.key, location_key: _1.location_key } }
     }
   end

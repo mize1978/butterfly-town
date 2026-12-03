@@ -1,0 +1,32 @@
+// 住民との会話（#32）の画面の決まり。話題は決まった候補から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
+// 会話は話を聞くだけ（記憶・行動は変えない）。1時間帯に会話1回で、時間帯を進めるとまた話せる
+import type { Conversation, TalkTopic } from "../api/conversation";
+import type { PlaythroughState } from "../api/playthrough";
+import type { SampleLine } from "./sample-resident";
+
+export const TALK_TOPICS: readonly { key: TalkTopic; label: string }[] = [
+  { key: "festival", label: "祭りの準備のこと" },
+  { key: "others", label: "ほかの住民のこと" }
+];
+
+const ALREADY = "この時間帯はもう話しました。時間帯を進めると、また話せます。";
+
+// 返事の行：住民の発言だけ（プレイヤーの話題は押したボタンなので、文としては出さない）
+export const replyLines = (c: Conversation): SampleLine[] =>
+  c.lines.filter((l) => l.speaker !== "player").map((l) => ({ speaker: "resident", text: l.text }));
+
+// この時間帯に話せないときの理由（話題のボタンを押せなくする）。話せるなら null
+export const talkUnavailable = (s: Pick<PlaythroughState, "talkAvailable">): string | null => (s.talkAvailable === false ? ALREADY : null);
+
+// 断られた・反映しなかったときの案内
+export function talkNote(error: string | null): string {
+  switch (error) {
+    case "already_talked": return ALREADY;
+    case "not_here": return "その住民は、いま街にいません。";
+    case "running": return "時間帯を進めている途中です。進め終わってから話しかけてください。";
+    case "pending": return "前の会話の返事を待っています。少し待ってから話しかけてください。";
+    case "stale": return "話している間に街の様子が変わったので、返事を取り消しました。もう一度話しかけられます。";
+    case "finished": return "この街の時間帯は、もう終わっています。";
+    default: return "話しかけられませんでした。もう一度お試しください。";
+  }
+}
