@@ -250,11 +250,12 @@ class TownScene extends Phaser.Scene {
     g.box.setVisible(show).setAlpha(Math.min(1, left / 300)).setPosition(name.box.x, nb.y + 2 / k);
   }
 
-  // スマホ：スクーター修理の名札が、街の絵に重ねた情報欄に隠れるなら、情報欄の下まで下げる（#70）。
-  // 情報欄の下端（画面の px）を、いま映している範囲（Session.view）の街の座標に直して比べる
-  private keepShopTagBelowHud() {
+  // スクーター修理の名札の位置（#70）。スマホ：街の絵に重ねた情報欄に隠れるなら、情報欄の下まで下げる。
+  // 情報欄の下端（画面の px）を、いま映している範囲（Session.view）の街の座標に直して比べる。
+  // PC：情報欄は重ならないので看板の位置（SHOP_TAG.y）。スマホから PC へ幅を広げたときも、ここで看板の位置に戻す
+  private placeShopTag() {
     const tag = this.tags.get("shop")!, s = this.session, r = this.game.canvas.getBoundingClientRect();
-    const hud = r.height > 0 && s.hudBottom > 0 ? s.view.y + ((s.hudBottom - r.top) * s.view.h) / r.height : -Infinity;
+    const hud = this.compact && r.height > 0 && s.hudBottom > 0 ? s.view.y + ((s.hudBottom - r.top) * s.view.h) / r.height : -Infinity;
     tag.box.setY(tagBelowHud(SHOP_TAG.y, tag.label.height, hud, SHOP.pos.y - SHOP_TAG_FLOOR));
   }
 
@@ -279,7 +280,7 @@ class TownScene extends Phaser.Scene {
     this.residents.forEach((c) => c.setDepth(c.y < sim.pos.y ? 1.5 : 2.9));
     if (this.shownFor !== s.repair) this.showParts();
     if (this.hooks.encounter) this.overhead(_time);
-    if (this.compact) this.keepShopTagBelowHud();
+    this.placeShopTag();
     if (!this.hooks.encounter) this.tags.forEach((tag, id) => {
       const near = s.nearSpot === id;
       if (this.compact) this.drawPlate(tag, near);
