@@ -5,7 +5,8 @@
 // 描画（Phaser）と街の状態（Session）は、重ねる画面の開閉で作り直さない
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { PlaythroughState } from "../api/playthrough";
-import type { TimeSlot } from "../api/time-slot";
+import type { TimeSlot, TimeSlotEvent } from "../api/time-slot";
+import { butterflyTarget } from "../game/butterfly";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
@@ -133,6 +134,11 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
   const approach = (id: SpotId) => `${nameOf(id)}に近づくと${isPart(id) ? "調べられます" : "話せます"}`;
   const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${isPart(id) ? "調べられます" : "話せます"}`;
   const open = () => near && setOverlay((o) => o ?? opens(near));
+  // 介入が確定したら、介入の相手へ蝶を放つ（#65）。動きを減らす設定では、その場で羽を動かすだけ
+  const releaseButterfly = (event: TimeSlotEvent) => {
+    if (!session || load.status !== "ready") return;
+    session.releaseButterfly(butterflyTarget(event, load.town, session.residents), window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  };
   const badge = errandBadge(repair);
   const reply = shopReply(repair);
   const partOpen = overlay ? partOfSpot(overlay as SpotId) : null;
@@ -211,7 +217,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
                     {!finished && <small>{nextStepLabel(playthrough)}</small>}
                   </button>
                   <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
-                    onDone={(text) => setSlot((v) => ({ ...v, error: null, note: text }))} onSendingChange={setIntervening} />
+                    onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
                   <div id="slot-result" className="slot-result" aria-live="polite">
                     {slot.error && <p className="slot-error" role="alert">{slot.error}。「もう一度送る」で同じ時間帯を送り直します（二重には進みません）。</p>}
                     {slot.note && <p className="slot-note">{slot.note}</p>}

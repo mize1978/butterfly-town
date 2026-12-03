@@ -7,6 +7,7 @@ import { isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotI
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
 import { PHONE_QUERY, phoneViewSize } from "../game/view-size";
+import { flightPose } from "../game/butterfly";
 
 const ART_BASE = "art/";
 
@@ -42,6 +43,7 @@ class TownScene extends Phaser.Scene {
   private zoom = 1; // 描く倍率。PC は 1。スマホは画面の細かさに合わせて上げ、文字や絵をぼやけさせない
   private overheadK = 0; // 体験見本：頭上の表示を整えたときの「画面上の px ÷ 論理座標」（変わったときだけ整え直す）
   private talkIcon: Phaser.GameObjects.Graphics | null = null; // 体験見本：近くにいるとき、住民の名前の横に出す「話せる」吹き出しアイコン
+  private butterfly!: Phaser.GameObjects.Graphics; // 介入で放つ蝶（#65）。飛んでいる間だけ見せる
   private wasNear = false;
   private greetUntil = 0;
   created = false;
@@ -100,6 +102,7 @@ class TownScene extends Phaser.Scene {
     this.textures.addCanvas("foreground", makeForeground(this.textures.get(town.background).getSourceImage() as HTMLImageElement, this.session));
     this.add.image(0, 0, "foreground").setOrigin(0, 0).setDepth(3);
     this.ring = this.add.graphics().setDepth(4);
+    this.butterfly = makeButterfly(this).setDepth(3.8).setVisible(false); // 名札より手前・目標の輪より奥
     this.cameras.main.setBounds(0, 0, W, H);
     this.created = true;
     this.hooks.onReady();
@@ -271,6 +274,12 @@ class TownScene extends Phaser.Scene {
       if (this.compact) this.drawPlate(tag, near);
       else tag.label.setBackgroundColor(near ? "#f3d88f" : "#fbf7ec");
     });
+    // 介入の蝶：羽の開きは横方向の倍率で表す（真上から見た羽ばたき）。向きは進む向きに合わせる
+    const f = s.butterfly;
+    if (f) {
+      const p = flightPose(f);
+      this.butterfly.setVisible(true).setPosition(p.x, p.y).setRotation(p.angle + Math.PI / 2).setScale(0.2 + 0.8 * p.flap, 1).setAlpha(p.alpha);
+    } else this.butterfly.setVisible(false);
     this.ring.clear();
     if (sim.target) this.ring.lineStyle(3, sim.blocked ? 0xeab86b : 0xfff9d2, 1).strokeCircle(sim.target.x, sim.target.y, 13);
   }
@@ -301,6 +310,19 @@ function makePart(scene: Phaser.Scene, id: PartId): Phaser.GameObjects.Container
   scene.tweens.add({ targets: glow, alpha: { from: 0.9, to: 0.15 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
   const { pos } = PARTS[id];
   return scene.add.container(pos.x, pos.y, [glow, g]).setDepth(1.2);
+}
+
+// 介入で放つ蝶（#65）。本番の絵ができるまでの仮で、上向き（頭が -y）の羽を開いた姿を描く。
+// 羽は街の暖色になじむ山吹色、縁と体は部品の印と同じ焦げ茶。羽ばたきと向きは update で倍率・回転として与える
+function makeButterfly(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics();
+  for (const s of [-1, 1]) {
+    g.fillStyle(0xf2c14e, 1).fillEllipse(s * 10, -5, 18, 15).fillEllipse(s * 7, 7, 12, 11) // 上の羽・下の羽
+      .fillStyle(0xfff3c4, 0.9).fillEllipse(s * 11, -6, 7, 6) // 上の羽の明るい斑
+      .lineStyle(1.5, 0x5a3d16, 0.9).strokeEllipse(s * 10, -5, 18, 15).strokeEllipse(s * 7, 7, 12, 11)
+      .lineStyle(1, 0x3b2a14, 0.9).lineBetween(s * 1, -9, s * 4, -15); // 触角
+  }
+  return g.fillStyle(0x3b2a14, 1).fillEllipse(0, 0, 4, 18); // 体
 }
 
 // 名札。人物・手前の植栽より上の層（深さ 3.5）に描くので、主人公が手前に来ても隠れない（目標の輪は 4 で、さらに上）。

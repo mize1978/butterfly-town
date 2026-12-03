@@ -243,6 +243,7 @@ p { margin: 0; }
   .slot-button { pointer-events: auto; min-width: 0; min-height: 44px; padding: 2px 14px; border-radius: 999px; font-size: 13px;
     box-shadow: 0 3px 10px rgba(20, 40, 35, .25); }
   .slot-button small { font-size: 10px; }
+  .intervention { pointer-events: auto; } /* 介入のボタンとパネルも押せるようにする（.town-top は街の絵へのタップを通すため押せない設定） */
   .slot-result { font-size: 12px; max-height: 4.6em; overflow-y: auto; pointer-events: auto; }
   .slot-result:empty { display: none; }
   .slot-result p { background: rgba(251, 247, 236, .92); border-radius: 10px; padding: 2px 10px; }
