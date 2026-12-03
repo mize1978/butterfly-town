@@ -29,6 +29,7 @@ export class Session {
 
   private residentList: readonly PlacedResident[]; // 街の絵の上にいる住民（Rails が確定した場所に置いたもの・#31）
   butterfly: Flight | null = null; // 介入で放った蝶（#65）。飛んでいる間だけ
+  hudBottom = 0; // スマホで街の絵に重ねた情報欄の下端（画面の CSS px・ページの上から）。PC は 0（重ねていない）。名札を隠さないために使う（#70）
 
   constructor(readonly town: Town, residents: readonly PlacedResident[] = []) {
     this.residentList = residents;
