@@ -16,3 +16,11 @@ export function phoneViewSize(hostW: number, hostH: number, town: Town): ViewSiz
   k = Math.min(k, town.size.width / hostW, town.size.height / hostH);
   return { w: Math.round(hostW * k), h: Math.round(hostH * k) };
 }
+
+// スマホでは、街の絵の上に情報欄（時間帯・介入のボタンなど）を重ねている。名札がその下に隠れるなら、
+// 名札の上端が情報欄の下端より少し下に来るまで下げる（#70）。y は名札の下端、tagH は名札の高さ、
+// hudBottom は情報欄の下端（どれも街の座標）。floor より下には下げない（店先の絵に重ねすぎない）
+export const HUD_GAP = 6;
+export function tagBelowHud(y: number, tagH: number, hudBottom: number, floor: number): number {
+  return Math.min(Math.max(y, hudBottom + HUD_GAP + tagH), Math.max(y, floor));
+}

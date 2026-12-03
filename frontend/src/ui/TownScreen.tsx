@@ -92,6 +92,20 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
   const [hintSeen] = useState(walkHintSeen);
   useEffect(() => { if (walked) saveWalkHintSeen(); }, [walked]);
 
+  // スマホ：街の絵に重ねた情報欄の下端を Session に伝え、名札をその下に収める（#70）。札の段数が変われば測り直す
+  const topBar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = topBar.current;
+    if (!session) return;
+    if (!phone || !el) { session.hudBottom = 0; return; }
+    const measure = () => { session.hudBottom = el.getBoundingClientRect().bottom; };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [session, phone, playthrough !== null]);
+
   useEffect(() => {
     if (!session) return;
     if (overlay) session.pause(); else session.resume();
@@ -202,7 +216,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
           <>
             {/* 街の絵・情報・操作をひとまとまりにして画面の中央に置く（絵の縦横比は 1100×660 のまま） */}
             <div className="town-stage" inert={overlay !== null}>
-              <div className="town-top">
+              <div className="town-top" ref={topBar}>
               <div className="town-info" aria-label="街の情報">
                 <span className="town-name">{session.town.name}</span>
                 {playthrough && <span className="badge town-status">{statusLabel(playthrough)}</span>}

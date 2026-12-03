@@ -6,7 +6,7 @@ import type { Session, Tags } from "../game/session";
 import { isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize } from "../game/view-size";
+import { PHONE_QUERY, phoneViewSize, tagBelowHud } from "../game/view-size";
 import { flightPose } from "../game/butterfly";
 
 const ART_BASE = "art/";
@@ -17,6 +17,8 @@ const RESIDENT_ART = { key: "resident-a", footX: 560, footY: 1524, figureH: 1510
 const LABEL_GAP = 12; // 頭頂と名札の間（論理座標）
 // 名札の下端の中央（論理座標）。スクーター修理は店の上に下がっている無地の木の看板に重ね、部品は印の少し上に出す
 const SHOP_TAG = { x: 577, y: 190 } as const;
+// スマホで情報欄に隠れるとき、スクーター修理の名札を下げてよい限度（名札の下端・店先の地面からの高さ）（#70）
+const SHOP_TAG_FLOOR = 60;
 const PART_TAG_GAP = 40;
 // 体験見本の頭上の表示。街の拡大率に関係なく、画面上でこの大きさ（CSS px）に保つ
 const NAME_PX = 12;
@@ -248,6 +250,15 @@ class TownScene extends Phaser.Scene {
     g.box.setVisible(show).setAlpha(Math.min(1, left / 300)).setPosition(name.box.x, nb.y + 2 / k);
   }
 
+  // スクーター修理の名札の位置（#70）。スマホ：街の絵に重ねた情報欄に隠れるなら、情報欄の下まで下げる。
+  // 情報欄の下端（画面の px）を、いま映している範囲（Session.view）の街の座標に直して比べる。
+  // PC：情報欄は重ならないので看板の位置（SHOP_TAG.y）。スマホから PC へ幅を広げたときも、ここで看板の位置に戻す
+  private placeShopTag() {
+    const tag = this.tags.get("shop")!, s = this.session, r = this.game.canvas.getBoundingClientRect();
+    const hud = this.compact && r.height > 0 && s.hudBottom > 0 ? s.view.y + ((s.hudBottom - r.top) * s.view.h) / r.height : -Infinity;
+    tag.box.setY(tagBelowHud(SHOP_TAG.y, tag.label.height, hud, SHOP.pos.y - SHOP_TAG_FLOOR));
+  }
+
   update(_time: number, delta: number) {
     if (!this.created) return;
     const s = this.session, sim = s.sim;
@@ -269,7 +280,8 @@ class TownScene extends Phaser.Scene {
     this.residents.forEach((c) => c.setDepth(c.y < sim.pos.y ? 1.5 : 2.9));
     if (this.shownFor !== s.repair) this.showParts();
     if (this.hooks.encounter) this.overhead(_time);
-    else this.tags.forEach((tag, id) => {
+    this.placeShopTag();
+    if (!this.hooks.encounter) this.tags.forEach((tag, id) => {
       const near = s.nearSpot === id;
       if (this.compact) this.drawPlate(tag, near);
       else tag.label.setBackgroundColor(near ? "#f3d88f" : "#fbf7ec");

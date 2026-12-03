@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
 import { follow, VIEW_SIZE, viewTarget } from "../core/camera";
-import { PHONE_MIN_VIEW, phoneViewSize } from "./view-size";
+import { PHONE_MIN_VIEW, phoneViewSize, tagBelowHud } from "./view-size";
 import { Session } from "./session";
 
 const ratio = (w: number, h: number) => w / h;
@@ -42,5 +42,26 @@ describe("映す大きさを変えたとき", () => {
     expect(s.view).toEqual(viewTarget(TOWN, s.sim.pos, size));
     for (let i = 0; i < 60; i++) s.tick(1 / 60);
     expect([s.view.w, s.view.h]).toEqual([size.w, size.h]);
+  });
+});
+
+describe("スマホで、上に重ねた情報欄に名札を隠さない（#70）", () => {
+  // y：名札の下端、28：名札の高さ、hud：情報欄の下端（どれも街の座標）、floor：名札を下げてよい限度（下端）
+  it("情報欄にかからなければ、名札はもとの位置のまま", () => {
+    expect(tagBelowHud(190, 28, 100, 420)).toBe(190);
+  });
+
+  it("情報欄にかかるなら、名札の上端が情報欄の下端より少し下に来るまで下げる", () => {
+    const y = tagBelowHud(190, 28, 200, 420);
+    expect(y - 28).toBeGreaterThan(200); // 名札の上端が情報欄より下
+    expect(y - 28).toBeLessThanOrEqual(200 + 10); // 下げすぎない
+  });
+
+  it("下げるのは限度（店先の上）まで", () => {
+    expect(tagBelowHud(190, 28, 600, 420)).toBe(420);
+  });
+
+  it("PC など情報欄が街に重ならないとき（下端が街の外）は動かさない", () => {
+    expect(tagBelowHud(190, 28, -Infinity, 420)).toBe(190);
   });
 });
