@@ -69,8 +69,8 @@ describe("住民を場所の立ち位置に置く（placeResidents）", () => {
 
 describe("住民との会話の見出し（#32 までの仮）", () => {
   it("選んだ住民の名前と、サンプル・AI 未接続であることを出す", () => {
-    expect(talkTitle("住民a")).toBe("住民aとの会話（サンプル・AI未接続）");
-    expect(talkTitle("住民c")).toBe("住民cとの会話（サンプル・AI未接続）");
+    expect(talkTitle("住民a")).toBe("住民aとの会話（決まった返事・AI未接続）");
+    expect(talkTitle("住民c")).toBe("住民cとの会話（決まった返事・AI未接続）");
   });
 });
 

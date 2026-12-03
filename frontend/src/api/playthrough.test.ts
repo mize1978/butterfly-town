@@ -16,6 +16,11 @@ describe("街の状態の検証（parsePlaythrough）", () => {
     });
   });
 
+  it("この時間帯にまだ住民と話せるか（#32）を受け取る", () => {
+    expect(parsePlaythrough({ ...STATE, talk_available: false }).talkAvailable).toBe(false);
+    expect(parsePlaythrough({ ...STATE, talk_available: true }).talkAvailable).toBe(true);
+  });
+
   it("終わった街の勝敗（#34）を受け取る。進行中（null）は勝敗なし", () => {
     expect(parsePlaythrough({ ...STATE, status: "finished", time_index: 14, result: "success", success_progress: 7 }).result).toBe("success");
     expect(parsePlaythrough({ ...STATE, result: null, success_progress: 7 }).result).toBeUndefined();
