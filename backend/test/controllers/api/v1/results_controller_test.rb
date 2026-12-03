@@ -53,6 +53,21 @@ class Api::V1::ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "params" => { "task" => "setup" } }, worked["payload"], "住民の判断の理由や介入の送信内容は返さない")
   end
 
+  test "勝敗が保存される前（#34 より前）に終えた街は、進み具合から勝敗を決めて返す（保存済みの勝敗があればそれを使う）" do
+    start
+    pt = guest_playthrough
+    finish!(pt, progress: 7, result: nil)
+    get api_v1_playthrough_result_path
+    assert_response :ok
+    assert_equal [ "success", 7 ], body.values_at("result", "festival_progress")
+    pt.update_columns(festival_progress: 6)
+    get api_v1_playthrough_result_path
+    assert_equal "failure", body["result"]
+    pt.update_columns(result: "success")
+    get api_v1_playthrough_result_path
+    assert_equal "success", body["result"], "保存済みの勝敗を優先する"
+  end
+
   test "最後に終えた街を返す（前に終えた街ではなく）" do
     start
     first = guest_playthrough
