@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       resource :playthrough, only: %i[show create] do
         resources :time_slots, only: :create
         resources :interventions, only: :create # 特殊介入（#33）
+        resource :result, only: :show # 終わった街の振り返り（#34）
       end
     end
   end

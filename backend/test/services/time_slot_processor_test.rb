@@ -171,7 +171,7 @@ class TimeSlotProcessorTest < ActiveSupport::TestCase
     @pt.reload
     assert_equal [ "finished", 14 ], [ @pt.status, @pt.time_index ]
     assert @pt.finished_at
-    assert_nil @pt.result, "勝敗は #15 で決める"
+    assert_equal "failure", @pt.result, "勝敗は #34：進み具合 0 は失敗"
     assert_equal :conflict, confirm(14 + 1).status
   end
 end

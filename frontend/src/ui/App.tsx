@@ -14,9 +14,10 @@ import { DressScreen } from "./DressScreen";
 import { Frame } from "./Frame";
 import { HowToScreen } from "./HowToScreen";
 import { TitleScreen } from "./TitleScreen";
+import { ResultScreen } from "./ResultScreen";
 import { TownScreen } from "./TownScreen";
 
-export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "register" | "login";
+export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "result" | "register" | "login";
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("checking");
@@ -92,6 +93,23 @@ export function App() {
     }
   }, []);
 
+  // 結果画面の「もう一度遊ぶ」（#34）：失敗してもトップへ移さず、結果画面に理由を出して、その場で押し直せるようにする
+  // （トップから前回の結果へ戻る入口はまだ無い・#73）
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const retry = useCallback(async () => {
+    setStarting(true);
+    setRetryError(null);
+    try {
+      const { state } = await startPlaythrough();
+      setPlaythrough(state);
+      setScreen("dress");
+    } catch (e) {
+      setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
+    } finally {
+      setStarting(false);
+    }
+  }, []);
+
   switch (screen) {
     case "checking":
       return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
@@ -102,6 +120,8 @@ export function App() {
       return <AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} />;
     case "howto": return <HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} />;
     case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
-    case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} />;
+    case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
+    // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
+    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting} />;
   }
 }

@@ -256,11 +256,13 @@ class TimeSlotProcessor
                               acquired_time_index: event.time_index, source_event: event)
   end
 
-  # 最後の時間帯（14）を確定したら終わる。time_index は14のまま（勝敗は #15）
+  # 最後の時間帯（14）を確定したら終わる。time_index は14のまま。
+  # 勝敗（#34）は、この時間帯に成立した作業まで数えた進み具合で決める
   def finish_slot(time_index)
     if time_index == Playthrough::TIME_SLOTS - 1
       @playthrough.status = "finished"
       @playthrough.finished_at = Time.current
+      @playthrough.result = Playthrough.result_for(@playthrough.festival_progress)
     else
       @playthrough.time_index = time_index + 1
     end

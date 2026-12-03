@@ -58,9 +58,9 @@ const WALK_HINT_KEY = "butterfly-town.walk-hint-seen";
 function walkHintSeen(): boolean { try { return localStorage.getItem(WALK_HINT_KEY) === "1"; } catch { return false; } }
 function saveWalkHintSeen() { try { localStorage.setItem(WALK_HINT_KEY, "1"); } catch { /* 保存できなくても続ける */ } }
 
-type Props = { playthrough: PlaythroughState | null; onPlaythroughChange: (s: PlaythroughState) => void; onExitToTitle: () => void };
+type Props = { playthrough: PlaythroughState | null; onPlaythroughChange: (s: PlaythroughState) => void; onExitToTitle: () => void; onShowResult: () => void };
 
-export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: Props) {
+export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, onShowResult }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -226,16 +226,24 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle }: 
               </div>
               {playthrough && (
                 <div className="slot-bar">
-                  <button type="button" ref={slotButton} className="btn slot-button" disabled={slotAdvanceBlocked({ finished, slotSending: slot.sending, intervening })} aria-describedby="slot-result" onClick={advance}>
-                    {slot.sending ? "進めています…" : finished ? "時間帯は終わりました" : slot.error ? "もう一度送る" : "時間帯を進める"}
-                    {!finished && <small>{nextStepLabel(playthrough)}</small>}
-                  </button>
-                  <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
-                    onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
+                  {finished ? (
+                    // 15の時間帯が終わったら（#34）：時間帯を進める・介入はもうできないので、その場所に「結果を見る」を出す
+                    <button type="button" className="btn primary slot-button result-button" aria-describedby="slot-result" onClick={onShowResult}>
+                      結果を見る →<small>15の時間帯が終わりました</small>
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" ref={slotButton} className="btn slot-button" disabled={slotAdvanceBlocked({ finished, slotSending: slot.sending, intervening })} aria-describedby="slot-result" onClick={advance}>
+                        {slot.sending ? "進めています…" : slot.error ? "もう一度送る" : "時間帯を進める"}
+                        <small>{nextStepLabel(playthrough)}</small>
+                      </button>
+                      <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
+                        onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
+                    </>
+                  )}
                   <div id="slot-result" className="slot-result" aria-live="polite">
                     {slot.error && <p className="slot-error" role="alert">{slot.error}。「もう一度送る」で同じ時間帯を送り直します（二重には進みません）。</p>}
                     {slot.note && <p className="slot-note">{slot.note}</p>}
-                    {finished && !slot.error && <p className="slot-note">15の時間帯がすべて終わりました（祭りの結果の表示はまだありません）。</p>}
                     {slot.last && (
                       <p className="slot-events">
                         <span className="slot-title">{slotLabel(slot.last.timeIndex)}：</span>

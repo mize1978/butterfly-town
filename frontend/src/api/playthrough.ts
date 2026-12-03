@@ -10,6 +10,7 @@ export type PlaythroughState = {
   festivalProgress: number;
   interventionsLeft: number;
   residents: ResidentState[];
+  result?: "success" | "failure"; // 終わった街の勝敗（#34）。進行中は無い
 };
 
 const URL = "/api/v1/playthrough";
@@ -26,10 +27,12 @@ export function parsePlaythrough(body: unknown): PlaythroughState {
   if (!Array.isArray(residents) || !residents.every((r) => isObj(r) && typeof r.key === "string" && typeof r.location_key === "string")) {
     throw new PlaythroughError("街の状態の residents が正しくありません");
   }
-  return {
+  const state: PlaythroughState = {
     status, timeIndex: time_index, timeSlots: time_slots, festivalProgress: festival_progress, interventionsLeft: interventions_left,
     residents: residents.map((r) => ({ key: r.key as string, locationKey: r.location_key as string }))
   };
+  if (body.result === "success" || body.result === "failure") state.result = body.result;
+  return state;
 }
 
 async function request(init: RequestInit): Promise<Response> {
