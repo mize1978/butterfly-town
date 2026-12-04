@@ -2,7 +2,7 @@
 // 返事 201・同じ送信の再送 200（state と会話の行）、断った・反映しなかった 409（error と state）、入力の誤り 422
 import { parsePlaythrough, PlaythroughError, type PlaythroughState } from "./playthrough";
 
-export type TalkTopic = "festival" | "others";
+export type TalkTopic = "festival" | "others" | "parts"; // parts：修理の部品のこと（返事は画面の固定のヒント）
 export type TalkLine = { speaker: string; text: string }; // speaker：player か住民キー
 export type Conversation = { resident: string; topic: string; timeIndex: number; lines: TalkLine[] };
 export type ConversationResult = { ok: boolean; error: string | null; state: PlaythroughState | null; conversation: Conversation | null };

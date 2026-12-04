@@ -1,6 +1,6 @@
 // 住民との会話（#32）の画面の決まり。話題は決まった候補から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
 // 会話は話を聞くだけ（記憶・行動は変えない）。1時間帯に会話1回で、時間帯を進めるとまた話せる
-import type { Conversation, TalkTopic } from "../api/conversation";
+import type { Conversation, ConversationResult, TalkTopic } from "../api/conversation";
 import type { PlaythroughState } from "../api/playthrough";
 import type { SampleLine } from "./sample-resident";
 
@@ -29,4 +29,19 @@ export function talkNote(error: string | null): string {
     case "finished": return "この街の時間帯は、もう終わっています。";
     default: return "話しかけられませんでした。もう一度お試しください。";
   }
+}
+
+// 会話の話題の並び。修理の依頼中（partsAskable）だけ「部品のこと」（#64）を足す。
+// 「部品のこと」も同じ会話枠に数えるので、この時間帯にもう話したら、どの話題も押せない
+export function talkTopics(s: Pick<PlaythroughState, "talkAvailable">, partsAskable: boolean): { key: TalkTopic; label: string; disabled: string | null }[] {
+  const disabled = talkUnavailable(s);
+  const topics = partsAskable ? [...TALK_TOPICS, { key: "parts" as const, label: "部品のこと" }] : TALK_TOPICS;
+  return topics.map((t) => ({ ...t, disabled }));
+}
+
+// 会話の結果から出す文。Rails が受け付けたら、local（部品のことの固定のヒント）があればそれを、なければ住民の返事を出す。
+// 断られた・反映しなかったときは理由だけ（ヒントは出さない）
+export function answerLines(r: ConversationResult, local?: readonly SampleLine[]): readonly SampleLine[] {
+  if (!r.ok || !r.conversation) return [{ speaker: "note", text: talkNote(r.error) }];
+  return local ?? replyLines(r.conversation);
 }

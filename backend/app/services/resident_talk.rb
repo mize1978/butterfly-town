@@ -5,8 +5,11 @@
 #   3. 反映（ロック）：時間帯と版が開始時と同じときだけ、発言を残して answered にする。違えば discarded（その時間帯の会話は使っていない）
 # 会話は話を聞くだけで、記憶・行動・進み具合・出来事は変えない（発言は出来事にしない・README）。
 # 1時間帯に会話1回（DB の部分一意でも守る）。返事待ちが長く残ったもの（中断）は、次の会話のときに取り下げる
+# 「部品のこと」（#64）も同じ会話枠に数える。どの部品が見つかっていないかは画面だけが知っているため、
+# 返事の作り手は呼ばず（AI を使わない）、話題の行だけを残す。ヒントの文は画面の固定のヒント（game/errand.ts の partHint）
 class ResidentTalk
-  TOPICS = { "festival" => "祭りの準備のこと", "others" => "ほかの住民のこと" }.freeze
+  TOPICS = { "festival" => "祭りの準備のこと", "others" => "ほかの住民のこと", "parts" => "部品のこと" }.freeze
+  LOCAL_REPLY_TOPICS = %w[parts].freeze # 返事を画面が出す話題
   ABANDON_AFTER = 60.seconds
 
   Result = Struct.new(:status, :conversation, :lines, :error, keyword_init: true) do
@@ -26,7 +29,7 @@ class ResidentTalk
     return conversation if conversation.is_a?(Result)
 
     reply = begin
-      @responder.call(context(conversation))
+      LOCAL_REPLY_TOPICS.include?(topic) ? nil : @responder.call(context(conversation))
     rescue StandardError => e
       Rails.logger.warn("[talk] 返事を作れなかったため取り下げ：#{e.class}")
       conversation.update!(status: "discarded")
@@ -97,7 +100,7 @@ class ResidentTalk
       end
 
       say(conversation, "player", conversation.resident_key, TOPICS.fetch(conversation.topic))
-      say(conversation, conversation.resident_key, "player", reply)
+      say(conversation, conversation.resident_key, "player", reply) if reply
       conversation.update!(status: "answered")
       Result.new(status: :answered, conversation: conversation, lines: lines(conversation))
     end

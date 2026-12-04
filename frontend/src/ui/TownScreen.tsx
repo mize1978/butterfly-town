@@ -8,7 +8,7 @@ import type { PlaythroughState } from "../api/playthrough";
 import type { TimeSlot, TimeSlotEvent } from "../api/time-slot";
 import { butterflyTarget } from "../game/butterfly";
 import { sendConversation } from "../api/conversation";
-import { replyLines, TALK_TOPICS, talkNote, talkUnavailable } from "../game/talk";
+import { answerLines, talkTopics } from "../game/talk";
 import { InterventionRequestId } from "../game/intervention";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
@@ -152,25 +152,27 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const approach = (id: SpotId) => `${nameOf(id)}に近づくと${isPart(id) ? "調べられます" : "話せます"}`;
   const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${isPart(id) ? "調べられます" : "話せます"}`;
   const open = () => near && setOverlay((o) => o ?? opens(near));
-  // 住民との会話の話題（#32）。返事は Rails に送って受け取る。通信に失敗して送り直すときは同じ送信番号を使う（二重に数えない）
+  // 住民との会話の話題（#32）。返事は Rails に送って受け取る。通信に失敗して送り直すときは同じ送信番号を使う（二重に数えない）。
+  // 「部品のこと」（#64）も Rails に送って同じ会話枠に数え、受け付けられたら画面の固定のヒントを出す
   const residentTopics = (key: string): Topic[] => {
-    const parts: Topic[] = canAskAboutParts(repair) ? [{ label: "部品のこと", lines: partHint(repair, key).lines }] : [];
-    if (!playthrough) return [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, ...parts];
-    const why = talkUnavailable(playthrough);
-    return [...TALK_TOPICS.map((t): Topic => ({
-      label: t.label, disabled: why,
+    if (!playthrough) {
+      const parts: Topic[] = canAskAboutParts(repair) ? [{ label: "部品のこと", lines: partHint(repair, key).lines }] : [];
+      return [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, ...parts];
+    }
+    return talkTopics(playthrough, canAskAboutParts(repair)).map((t): Topic => ({
+      label: t.label, disabled: t.disabled,
       load: async () => {
         const id = talkIds.for(`${key}:${t.key}:${playthrough.timeIndex}`);
         try {
           const r = await sendConversation({ resident: key, topic: t.key, requestId: id });
           talkIds.reset();
           if (r.state) onPlaythroughChange(r.state);
-          return r.ok && r.conversation ? replyLines(r.conversation) : [{ speaker: "note", text: talkNote(r.error) }];
+          return answerLines(r, t.key === "parts" ? partHint(repair, key).lines : undefined);
         } catch (e) {
           return [{ speaker: "note", text: `${(e as Error).message}。もう一度話しかけると、同じ会話を送り直します（二重には数えません）。` }];
         }
       }
-    })), ...parts];
+    }));
   };
 
   // 介入が確定したら、介入の相手へ蝶を放つ（#65）。動きを減らす設定では、その場で羽を動かすだけ
@@ -305,7 +307,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
             {talking && (
               // 住民との会話（#32）：決まった話題から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
-              // 1時間帯に会話1回。依頼を受けてから修理が終わるまでは「部品のこと」（#64・固定のヒント。時間を使わない）も選べる
+              // 1時間帯に会話1回。依頼を受けてから修理が終わるまでは「部品のこと」（#64・固定のヒント）も選べ、同じ1回に数える
               <ConversationView title={talkTitle(talking.name)} speaker={talking.name} badge="決まった返事・AI未接続"
                 lines={SAMPLE_RESIDENT.lines} topics={residentTopics(talking.key)}
                 about="決まった返事です（AIの返答ではありません）。話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。"

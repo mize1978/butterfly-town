@@ -45,7 +45,7 @@ MVP（README「7-2. MVPの完成範囲」）で使うテーブルの設計です
 | `memories` | 住民ごとの知識・記憶。AIに渡すのは、その住民の行だけ |
 | `world_events` | 実際に成立した出来事（誘う・伝える・断る・特殊介入など） |
 | `relationships` | 住民どうし・住民とプレイヤーの関係。結果画面の振り返りに使う |
-| `conversations` | 住民との会話（#32）1回分。話題・始めた時間帯と版・状態（返事待ち・返事済み・取り下げ）。1時間帯に会話1回 |
+| `conversations` | 住民との会話（#32）1回分。話題・始めた時間帯と版・状態（返事待ち・返事済み・取り下げ）。1時間帯に会話1回（修理の依頼中に聞ける「部品のこと」も同じ1回に数える） |
 | `conversation_messages` | 通常会話の発言。発言そのものは出来事として扱わない。どの会話の発言かを `conversation_id` で持つ（#32） |
 | `time_slot_runs` | 時間帯ごとのAI処理。1つの街の1つの時間帯につき1行 |
 | `repair_jobs` | バイク屋の修理依頼（1つの街に1件） |
@@ -305,7 +305,7 @@ erDiagram
     bigint id PK
     bigint playthrough_id FK
     string resident_key
-    string topic "festival/others"
+    string topic "festival/others/parts"
     integer time_index "UK(playthrough_id, time_index) WHERE pending/answered"
     integer base_state_version "始めたときの版"
     string status "pending/answered/discarded"
