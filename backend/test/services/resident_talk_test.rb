@@ -48,6 +48,27 @@ class ResidentTalkTest < ActiveSupport::TestCase
 
   # --- 時間 ---
 
+  test "会話だけでは時間帯は進まない" do
+    assert_equal :answered, talk(resident: "a", topic: "festival").status
+    @pt.reload
+    assert_equal 0, @pt.time_index
+    assert_equal "in_progress", @pt.status
+    assert_empty @pt.time_slot_runs
+  end
+
+  class FailingResponder
+    def call(_context) = raise Errno::ECONNRESET
+  end
+
+  test "返事の生成に失敗して会話を取り下げたときは、会話枠を消費しない" do
+    result = talk(resident: "a", topic: "festival", responder: FailingResponder.new)
+    assert_equal [ :discarded, "reply_failed" ], result.values_at(:status, :error)
+    assert_equal "discarded", result.conversation.reload.status
+    assert_empty ConversationMessage.where(playthrough: @pt)
+    assert @pt.reload.state[:talk_available]
+    assert_equal :answered, talk(resident: "a", topic: "festival").status
+  end
+
   test "1時間帯に会話は1回まで。時間帯を進めると、また話せる" do
     assert @pt.state[:talk_available]
     assert_equal :answered, talk(resident: "a").status
