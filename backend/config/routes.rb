@@ -11,6 +11,7 @@ Rails.application.routes.draw do
         resources :time_slots, only: :create
         resources :interventions, only: :create # 特殊介入（#33）
         resource :result, only: :show # 終わった街の振り返り（#34）
+        resources :conversations, only: :create # 住民との会話（#32）
       end
     end
   end

@@ -6,7 +6,7 @@ MVP（README「7-2. MVPの完成範囲」）で使うテーブルの設計です
 | --- | --- | --- |
 | 全体図 | 16テーブルと関連線（列は載せない） | [er-overview.png](er/er-overview.png) |
 | 図A アカウントと引継ぎ | `users`・`sessions`・`guests`・`playthroughs`・`playthrough_claims` | [er-A.png](er/er-A.png) |
-| 図B 街の中身 | `residents`・`memories`・`world_events`・`relationships`・`conversation_messages`・`repair_jobs`・`collected_parts`・`vehicles` | [er-B.png](er/er-B.png) |
+| 図B 街の中身 | `residents`・`memories`・`world_events`・`relationships`・`conversations`・`conversation_messages`・`repair_jobs`・`collected_parts`・`vehicles` | [er-B.png](er/er-B.png) |
 | 図C 時間帯とAI予算 | `time_slot_runs`・`ai_calls`・`ai_budget_months` | [er-C.png](er/er-C.png) |
 
 図の読み方：
@@ -45,7 +45,8 @@ MVP（README「7-2. MVPの完成範囲」）で使うテーブルの設計です
 | `memories` | 住民ごとの知識・記憶。AIに渡すのは、その住民の行だけ |
 | `world_events` | 実際に成立した出来事（誘う・伝える・断る・特殊介入など） |
 | `relationships` | 住民どうし・住民とプレイヤーの関係。結果画面の振り返りに使う |
-| `conversation_messages` | 通常会話の発言。発言そのものは出来事として扱わない |
+| `conversations` | 住民との会話（#32）1回分。話題・始めた時間帯と版・状態（返事待ち・返事済み・取り下げ）。1時間帯に会話1回（修理の依頼中に聞ける「部品のこと」も同じ1回に数える） |
+| `conversation_messages` | 通常会話の発言。発言そのものは出来事として扱わない。どの会話の発言かを `conversation_id` で持つ（#32） |
 | `time_slot_runs` | 時間帯ごとのAI処理。1つの街の1つの時間帯につき1行 |
 | `repair_jobs` | バイク屋の修理依頼（1つの街に1件） |
 | `collected_parts` | 取得した部品 |
@@ -74,7 +75,9 @@ MVP（README「7-2. MVPの完成範囲」）で使うテーブルの設計です
 | `playthrough_claims.request_id` | 一意。同じ引継ぎの再送を見分ける |
 | `time_slot_runs(playthrough_id, time_index)` | 一意。やり直しても行を増やさない |
 | `time_slot_runs(playthrough_id)` | `status = 'running'` の行だけを対象にした部分一意インデックス。処理中の時間帯は街に1つだけ |
-| `ai_calls(playthrough_id)` | `purpose = 'conversation'` かつ `applied = 'pending'` の行だけを対象にした部分一意インデックス。返答待ちの会話は街に1つだけ |
+| `conversations(playthrough_id)` | `status = 'pending'` の行だけを対象にした部分一意インデックス。返答待ちの会話は街に1つだけ（#32。初版では `ai_calls` の部分一意で守る予定だったが、決まった返事では AI を呼ばないため、会話の行で守る） |
+| `conversations(playthrough_id, time_index)` | `status IN ('pending', 'answered')` の行だけを対象にした部分一意インデックス。1つの時間帯に会話は1回（#32） |
+| `conversations(playthrough_id, request_id)` | 一意。同じ会話の送信の再送を見分ける（#32） |
 | `ai_calls.request_id` | 一意 |
 | `ai_budget_months.month` | 一意（`YYYY-MM`） |
 | `residents(playthrough_id, key)`、`memories(resident_id, fact_key)`、`world_events(playthrough_id, command_id)`、`relationships(playthrough_id, from_key, toward_key)`、`collected_parts(playthrough_id, part_key)` | 一意。同じ住民・同じ記憶・同じ出来事などを二重に作らない |
@@ -146,6 +149,8 @@ erDiagram
   world_events |o--o{ world_events : "きっかけ"
   world_events |o--o{ memories : "記憶の出どころ"
   playthroughs ||--o{ relationships : "関係性"
+  playthroughs ||--o{ conversations : "住民との会話"
+  conversations |o--o{ conversation_messages : "会話の発言（#32）"
   playthroughs ||--o{ conversation_messages : "会話の発言"
   playthroughs ||--o{ time_slot_runs : "時間帯ごとの処理"
   playthroughs ||--o| repair_jobs : "修理依頼"
@@ -241,6 +246,8 @@ erDiagram
   world_events |o--o{ world_events : "きっかけ（cause_id）"
   world_events |o--o{ memories : "記憶の出どころ（source_event_id）"
   playthroughs ||--o{ relationships : "関係性"
+  playthroughs ||--o{ conversations : "住民との会話（#32）"
+  conversations |o--o{ conversation_messages : "会話の発言（conversation_id）"
   playthroughs ||--o{ conversation_messages : "会話の発言"
   playthroughs ||--o| repair_jobs : "修理依頼（1件）"
   playthroughs ||--o{ collected_parts : "取得した部品"
@@ -294,9 +301,22 @@ erDiagram
     datetime created_at
     datetime updated_at
   }
+  conversations {
+    bigint id PK
+    bigint playthrough_id FK
+    string resident_key
+    string topic "festival/others/parts"
+    integer time_index "UK(playthrough_id, time_index) WHERE pending/answered"
+    integer base_state_version "始めたときの版"
+    string status "pending/answered/discarded"
+    string request_id "UK(playthrough_id, request_id)"
+    datetime created_at
+    datetime updated_at
+  }
   conversation_messages {
     bigint id PK
     bigint playthrough_id FK
+    bigint conversation_id FK "→ conversations（#32）"
     integer time_index
     string speaker_key
     string listener_key

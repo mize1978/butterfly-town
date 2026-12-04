@@ -173,6 +173,35 @@ class CoreTablesConstraintsTest < ActiveSupport::TestCase
     end
   end
 
+  # --- 住民との会話（#32） ---
+
+  def conversation!(pt, time_index:, status:, request_id: SecureRandom.hex(4))
+    Conversation.insert!({ playthrough_id: pt.id, resident_key: "a", topic: "festival", time_index: time_index,
+                           base_state_version: 0, status: status, request_id: request_id })
+  end
+
+  test "返事を待つ会話は街に1つだけ" do
+    pt = playthrough
+    conversation!(pt, time_index: 0, status: "pending")
+    assert_rejected(ActiveRecord::RecordNotUnique) { conversation!(pt, time_index: 1, status: "pending") }
+  end
+
+  test "1つの時間帯に、待ちか返事済みの会話は1つだけ。取り下げた会話は何個あってもよい" do
+    pt = playthrough
+    conversation!(pt, time_index: 0, status: "discarded")
+    conversation!(pt, time_index: 0, status: "discarded")
+    conversation!(pt, time_index: 0, status: "answered")
+    assert_rejected(ActiveRecord::RecordNotUnique) { conversation!(pt, time_index: 0, status: "answered") }
+    assert_rejected(ActiveRecord::RecordNotUnique) { conversation!(pt, time_index: 0, status: "pending") }
+  end
+
+  test "会話の status は決めた値だけ、送信番号は街の中で一意" do
+    pt = playthrough
+    assert_rejected(ActiveRecord::CheckViolation) { conversation!(pt, time_index: 0, status: "lost") }
+    conversation!(pt, time_index: 0, status: "discarded", request_id: "same")
+    assert_rejected(ActiveRecord::RecordNotUnique) { conversation!(pt, time_index: 1, status: "discarded", request_id: "same") }
+  end
+
   test "ゲストの Cookie のハッシュは一意" do
     digest = SecureRandom.hex(32)
     Guest.create!(token_digest: digest)

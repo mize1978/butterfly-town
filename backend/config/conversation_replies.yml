@@ -1,0 +1,19 @@
+# 住民との会話（#32）の決まった返事。実LLM（#30）に差し替えるまでの作り手（ConversationResponder）が使う。
+# 本人の記憶（知っている事実）で返事が変わる。書いたものをすべて満たす最初のルールを使う。
+#   resident / topic：住民と話題（festival：祭りの準備のこと、others：ほかの住民のこと）
+#   requires_known / requires_unknown：本人が知っている・知らない事実（config/residents.yml の facts）
+# 会話は話を聞くだけで、記憶・行動・出来事は変えない。文は仮（住民の名前・人格と同じく正式なものは未定）
+rules:
+  - { id: a-festival, resident: a, topic: festival, reply: 祭りは絶対に成功させたい。決めたことは、みんなで約束どおりに進めたいんだ。 }
+  - { id: a-others-knows-reason, resident: a, topic: others, requires_known: [e2],
+      reply: Bは去年、急な家族の用事で来られなかったんだって。事情も知らずに、悪いように思っていたな。 }
+  - { id: a-others-suspects, resident: a, topic: others, requires_known: [e1],
+      reply: Bは去年の準備に来なかった。約束を軽く考えているのかもしれない。 }
+  - { id: b-festival, resident: b, topic: festival, reply: 店番もあるけど、祭りの準備も手伝いたい。ただ、どう声をかけたらいいか迷っていて……。 }
+  - { id: b-others-unexplained, resident: b, topic: others, requires_known: [e2],
+      reply: 去年は家族の用事で行けなかったんだ。でも、Aにはまだちゃんと話せていなくて。 }
+  - { id: c-festival, resident: c, topic: festival, reply: AとBが一緒に準備できたら、祭りはきっとうまくいくと思う。 }
+  - { id: c-others-keeps-secret, resident: c, topic: others, requires_known: [e2],
+      reply: Bには事情があるみたい。でも、わたしの口から勝手には言えないな。 }
+  - { id: anyone-others, topic: others, reply: みんな祭りの準備で忙しそうだよ。 }
+  - { id: anyone, reply: うーん、いまは特に話せることはないかな。 }

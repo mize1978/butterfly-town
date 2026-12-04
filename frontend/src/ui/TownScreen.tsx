@@ -7,6 +7,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObj
 import type { PlaythroughState } from "../api/playthrough";
 import type { TimeSlot, TimeSlotEvent } from "../api/time-slot";
 import { butterflyTarget } from "../game/butterfly";
+import { sendConversation } from "../api/conversation";
+import { answerLines, talkTopics } from "../game/talk";
+import { InterventionRequestId } from "../game/intervention";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
@@ -17,7 +20,7 @@ import { RepairBenchTouch } from "./RepairBenchTouch";
 
 // 作業台の比べ方：URL に ?bench=new を付けると「触れる見本」、付けなければ従来の作業台（同じ端末で切り替えて比べる）
 const BENCH_NEW = new URLSearchParams(window.location.search).get("bench") === "new";
-import { ConversationView } from "./ConversationView";
+import { ConversationView, type Topic } from "./ConversationView";
 import { SAMPLE_RESIDENT } from "../game/sample-resident";
 import { Frame } from "./Frame";
 import { GameView } from "./GameView";
@@ -67,6 +70,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const menuButton = useRef<HTMLButtonElement>(null);
   const talkButton = useRef<HTMLButtonElement>(null);
   const advancer = useMemo(() => new SlotAdvancer(), []);
+  const talkIds = useMemo(() => new InterventionRequestId(), []); // 住民との会話の送信番号（#32）
   const [slot, setSlot] = useState<SlotView>(SLOT_IDLE);
   const [stop, setStop] = useState<BudgetStop | null>(null); // 予算不足で止めたときの中断の案内（S22 の最小版）
   const [budgetPending, setBudgetPending] = useState(false); // 予算不足の案内をまだ見てもらっていない（別の画面を開いていた）
@@ -148,6 +152,29 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const approach = (id: SpotId) => `${nameOf(id)}に近づくと${isPart(id) ? "調べられます" : "話せます"}`;
   const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${isPart(id) ? "調べられます" : "話せます"}`;
   const open = () => near && setOverlay((o) => o ?? opens(near));
+  // 住民との会話の話題（#32）。返事は Rails に送って受け取る。通信に失敗して送り直すときは同じ送信番号を使う（二重に数えない）。
+  // 「部品のこと」（#64）も Rails に送って同じ会話枠に数え、受け付けられたら画面の固定のヒントを出す
+  const residentTopics = (key: string): Topic[] => {
+    if (!playthrough) {
+      const parts: Topic[] = canAskAboutParts(repair) ? [{ label: "部品のこと", lines: partHint(repair, key).lines }] : [];
+      return [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, ...parts];
+    }
+    return talkTopics(playthrough, canAskAboutParts(repair)).map((t): Topic => ({
+      label: t.label, disabled: t.disabled,
+      load: async () => {
+        const id = talkIds.for(`${key}:${t.key}:${playthrough.timeIndex}`);
+        try {
+          const r = await sendConversation({ resident: key, topic: t.key, requestId: id });
+          talkIds.reset();
+          if (r.state) onPlaythroughChange(r.state);
+          return answerLines(r, t.key === "parts" ? partHint(repair, key).lines : undefined);
+        } catch (e) {
+          return [{ speaker: "note", text: `${(e as Error).message}。もう一度話しかけると、同じ会話を送り直します（二重には数えません）。` }];
+        }
+      }
+    }));
+  };
+
   // 介入が確定したら、介入の相手へ蝶を放つ（#65）。動きを減らす設定では、その場で羽を動かすだけ
   const releaseButterfly = (event: TimeSlotEvent) => {
     if (!session || load.status !== "ready") return;
@@ -279,11 +306,11 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             </div>
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
             {talking && (
-              // 話題を選ぶ会話（実LLM）は #32。それまでは、どの住民でも同じサンプル会話を出す（選んだ住民の名前と、サンプルであることを出す）。
-              // 依頼を受けてから修理が終わるまでは「部品のこと」も選べ、返事は住民ごとに決まった固定のヒント（#64）
-              <ConversationView title={talkTitle(talking.name)} speaker={talking.name} badge="サンプル会話・AI未接続"
-                lines={SAMPLE_RESIDENT.lines}
-                topics={canAskAboutParts(repair) ? [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, { label: "部品のこと", lines: partHint(repair, talking.key).lines }] : undefined}
+              // 住民との会話（#32）：決まった話題から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
+              // 1時間帯に会話1回。依頼を受けてから修理が終わるまでは「部品のこと」（#64・固定のヒント）も選べ、同じ1回に数える
+              <ConversationView title={talkTitle(talking.name)} speaker={talking.name} badge="決まった返事・AI未接続"
+                lines={SAMPLE_RESIDENT.lines} topics={residentTopics(talking.key)}
+                about="決まった返事です（AIの返答ではありません）。話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。"
                 onClose={() => close(talkButton)} />
             )}
             {overlay === "shop" && (
