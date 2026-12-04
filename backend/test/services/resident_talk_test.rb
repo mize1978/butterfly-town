@@ -15,8 +15,8 @@ class ResidentTalkTest < ActiveSupport::TestCase
 
   # --- 返事 ---
 
-  test "話題は「祭りの準備のこと」と「ほかの住民のこと」" do
-    assert_equal %w[festival others], ResidentTalk::TOPICS.keys
+  test "話題は「祭りの準備のこと」「ほかの住民のこと」と、修理の依頼中の「部品のこと」" do
+    assert_equal %w[festival others parts], ResidentTalk::TOPICS.keys
   end
 
   test "返事は住民の記憶で変わる：住民aは e1 だけ知っていると B を誤解し、うわさで e2 を知ると見方が変わる" do
@@ -65,6 +65,34 @@ class ResidentTalkTest < ActiveSupport::TestCase
       assert_equal :already_answered, again.status
       assert_equal first.lines, again.lines
     end
+  end
+
+  # --- 部品のこと（#64 のヒントも、同じ会話枠に数える） ---
+
+  class RaisingResponder
+    def call(_context) = raise "部品のことでは返事の作り手を呼ばない"
+  end
+
+  test "「部品のこと」も会話枠を使う。返事の作り手は呼ばず、話題の行だけ残す（ヒントの文は画面の固定のヒント）" do
+    before = { events: @pt.world_events.count, memories: Memory.count, progress: @pt.festival_progress, version: @pt.state_version }
+    result = talk(resident: "a", topic: "parts", responder: RaisingResponder.new)
+    assert_equal :answered, result.status
+    assert_equal [ { speaker: "player", text: "部品のこと" } ], result.lines
+    @pt.reload
+    refute @pt.state[:talk_available]
+    assert_equal before, { events: @pt.world_events.count, memories: Memory.count, progress: @pt.festival_progress, version: @pt.state_version }
+  end
+
+  test "部品 → 祭り：同じ時間帯の2回目は通らない" do
+    assert_equal :answered, talk(resident: "a", topic: "parts").status
+    assert_equal [ :conflict, "already_talked" ], talk(resident: "a", topic: "festival").values_at(:status, :error)
+    assert_equal 1, @pt.conversations.where(status: "answered").count
+  end
+
+  test "祭り → 部品：同じ時間帯の2回目は通らない" do
+    assert_equal :answered, talk(resident: "a", topic: "festival").status
+    assert_equal [ :conflict, "already_talked" ], talk(resident: "a", topic: "parts").values_at(:status, :error)
+    assert_equal 1, @pt.conversations.where(status: "answered").count
   end
 
   # --- 断る ---

@@ -24,6 +24,17 @@ class Api::V1::ConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal first, body["conversation"]
   end
 
+  test "「部品のこと」も 201 で同じ会話枠を使い、そのあと同じ時間帯の祭りの話は 409" do
+    post api_v1_playthrough_path
+    talk(resident: "a", topic: "parts", request_id: "p-1")
+    assert_response :created
+    assert_equal [ { "speaker" => "player", "text" => "部品のこと" } ], body.dig("conversation", "lines")
+    assert_equal false, body.dig("state", "talk_available")
+    talk(resident: "a", topic: "festival", request_id: "p-2")
+    assert_response :conflict
+    assert_equal "already_talked", body["error"]
+  end
+
   test "断ったら 409（理由と状態）、入力の誤りは 422" do
     post api_v1_playthrough_path
     talk(resident: "b", topic: "festival", request_id: "c-2")
