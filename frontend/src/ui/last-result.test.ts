@@ -50,6 +50,7 @@ beforeEach(() => {
     if (url === "/api/v1/session") return json({ user: null });
     if (url === "/api/v1/playthrough/result") return resultReply();
     if (url === "/api/v1/playthrough" && init?.method === "POST") {
+      if (current) return json(current, 200); // Rails と同じく、進行中の街があれば作らずにそれを返す
       current = ongoing;
       return json(ongoing, 201);
     }
@@ -148,6 +149,32 @@ describe("トップから前回の祭りの結果（#73）", () => {
     await click("続きから遊ぶ →");
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("サーバーに接続できませんでした");
     await click("続きから遊ぶ →");
+    expect(host.textContent).toContain("街からトップへ");
+  });
+
+  it("画面が知らない進行中の街があった（別のタブで始めた）とき、「もう一度遊ぶ」で黙って続きへ進まず、「続きから遊ぶ」に切り替えて知らせる", async () => {
+    await mount();
+    current = ongoing; // トップを開いた後に、別のタブで街を始めた
+    await click("前回の祭りの結果");
+    await click("もう一度遊ぶ →");
+    expect(host.textContent).not.toContain("着せ替えからトップへ");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("進行中の街がありました");
+    expect(host.textContent).not.toContain("最初の状態から始まります");
+    await click("続きから遊ぶ →");
+    expect(host.textContent).toContain("街からトップへ");
+  });
+
+  it("「続きから遊ぶ」の通信中は「トップへ戻る」を押せない（返事が来て街へ飛ばない）", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    let release!: () => void;
+    fetchMock.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(json(ongoing)); }));
+    await click("続きから遊ぶ →");
+    const back = [...host.querySelectorAll("button")].find((b) => b.textContent === "トップへ戻る");
+    expect(back?.disabled).toBe(true);
+    await act(async () => { release(); });
     expect(host.textContent).toContain("街からトップへ");
   });
 
