@@ -19,10 +19,13 @@ class Playthrough < ApplicationRecord
   scope :in_progress, -> { where(status: "in_progress") }
   scope :finished, -> { where(status: "finished") }
 
-  def self.current_for(guest) = guest.playthroughs.in_progress.find_by(mission_key: MISSION)
+  # 街は1件だけ直接読む（#36）。guest.playthroughs（has_many）を通して読むと、strict_loading（n_plus_one_only）では
+  # 1件でも「まとめて読んだもの」と扱われ、その街から住民を読むだけで違反になるため。住民などの関連は1回の問い合わせでまとめて読む。
+  # guest.id で絞る：guest が nil のとき guest_id IS NULL（ユーザーの街）を拾わず、以前と同じく失敗させる
+  def self.current_for(guest) = in_progress.find_by(guest_id: guest.id, mission_key: MISSION)
 
   # 最後に終えた街（#34 の振り返り）。もう一度遊んで新しい街を始めた後も見られる
-  def self.last_finished_for(guest) = guest.playthroughs.finished.where(mission_key: MISSION).order(finished_at: :desc, id: :desc).first
+  def self.last_finished_for(guest) = finished.where(guest_id: guest.id, mission_key: MISSION).order(finished_at: :desc, id: :desc).first
 
   # 勝敗（#34）。成立した作業で数えた進み具合が成功ライン以上なら成功
   def self.result_for(progress) = progress >= SUCCESS_PROGRESS ? "success" : "failure"

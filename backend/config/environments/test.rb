@@ -39,4 +39,8 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # N+1 を防ぐ（#36）：まとめて読んだレコードから関連を1件ずつ読むと例外にする（1件だけ読んだレコードの関連は対象外）
+  config.active_record.strict_loading_by_default = true
+  config.active_record.strict_loading_mode = :n_plus_one_only
 end

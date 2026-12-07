@@ -34,7 +34,7 @@ class ToldMemoriesTest < ActiveSupport::TestCase
     confirm(0)
     confirm(1) # 昼、広場で c が a に e2 を伝える
     told = @pt.world_events.find_by!(time_index: 1, kind: "told")
-    memory = memories_of("a").find_by!(fact_key: "e2")
+    memory = memories_of("a").includes(:source_event).find_by!(fact_key: "e2") # 出どころの出来事もまとめて読む（#36）
     assert_equal "told", memory.source
     assert_equal told, memory.source_event
     assert_equal 1, memory.acquired_time_index
