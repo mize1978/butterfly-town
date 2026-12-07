@@ -1,12 +1,16 @@
 // 街の中の状態の正本（人物の移動・カメラ・近くにいる住民やスクーター修理・依頼の進み具合）。描画側（Phaser）は毎フレームここを進めて読むだけにする。
+// 状態は役割ごとに分けて持つ（#45）：歩行＝Sim（core/sim.ts）、選択＝Selection（selection.ts）、依頼＝ErrandState（errand-state.ts）。
+// Session はそれらをまとめ、入力の受け付け・カメラ・変化の知らせ（subscribe）を受け持つ
 import { follow, VIEW_SIZE, viewTarget, type View, type ViewSize } from "../core/camera";
 import { WALK } from "../core/motion";
 import { Sim } from "../core/sim";
 import { walkerActors, type Actor } from "../core/walker";
 import type { Point, Town } from "../core/world";
-import { isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, START, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
+import { isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
+import { ErrandState } from "./errand-state";
+import { Selection } from "./selection";
 import type { PlacedResident } from "./residents";
-import { hitsResident, hitsTag, TALK_RANGE, type Rect } from "./sample-resident";
+import { hitsResident, hitsTag, type Rect } from "./sample-resident";
 import { startFlight, stepFlight, type Flight } from "./butterfly";
 
 // 描いている名札の範囲（論理座標）。タップで選ぶ当たり判定に足す
@@ -20,9 +24,8 @@ export class Session {
   view: View; // いま映している範囲（描画とポインターの座標変換が毎フレーム読む）
   private size: ViewSize = VIEW_SIZE; // 映す大きさ（PC は 1100×660 のまま。スマホは画面の形に合わせて変える）
   private paused = false;
-  private near: SpotId | null = null; // 話せる（調べられる）距離にいる場所。複数なら一番近いところ
-  private selected: SpotId | null = null; // タップして選んでいる場所（スマホで「話す」「調べる」を出す条件）
-  private repairState: Repair = START; // スクーター修理の依頼と修理の進み具合（保存しない）
+  private readonly selection = new Selection(); // 選んでいる場所と、話せる距離にいる場所
+  private readonly errand = new ErrandState(); // スクーター修理の依頼と修理の進み具合（保存しない）
   private sinceResume = Infinity; // 閉じてからの時間（秒）
   private walked = false; // 一度でも歩いたか（スマホの移動の説明を消す条件）
   private listeners = new Set<() => void>();
@@ -35,7 +38,7 @@ export class Session {
     this.residentList = residents;
     this.sim = new Sim(town, WALK);
     this.view = viewTarget(town, this.sim.pos);
-    this.near = this.measureNear();
+    this.selection.updateNear(this.sim.pos, this.spots());
   }
 
   // 映す大きさを変える（スマホの縦横の切り替えなど）。人物を中心にすぐ映し直す（ゆっくり追わない）
@@ -79,14 +82,14 @@ export class Session {
     if (!this.accepting) return true; // 閉じた直後のタップは、住民などを開き直さず、地面への移動にもしない（受け流す）
     const hit = this.spots().find((s) => (isResidentSpot(s.id) ? hitsResident(s, p, tags[s.id]) : hitsSpot(s, p, tags[s.id])));
     if (!hit) return false;
-    if (hit.id === this.near) { this.setSelected(null); this.onOpen?.(hit.id); }
+    if (hit.id === this.selection.near) { this.setSelected(null); this.onOpen?.(hit.id); }
     else this.setSelected(hit.id);
     return true;
   }
   clearSelection() { this.setSelected(null); }
-  get selectedSpot() { return this.selected; }
+  get selectedSpot() { return this.selection.selected; }
   get hasWalked() { return this.walked; }
-  private setSelected(v: SpotId | null) { if (v !== this.selected) { this.selected = v; this.notify(); } }
+  private setSelected(v: SpotId | null) { if (this.selection.select(v)) this.notify(); }
   private notify() { this.listeners.forEach((fn) => fn()); }
 
   // 街の住民（#31）。時間帯を進めて Rails の場所が変わったら、置き直した住民を受け取る（歩く演出はしない）。
@@ -95,7 +98,7 @@ export class Session {
   residentOf(id: ResidentSpotId): PlacedResident | null { return this.residentList.find((r) => residentSpotId(r.key) === id) ?? null; }
   setResidents(residents: readonly PlacedResident[]) {
     this.residentList = residents;
-    if (this.selected && !this.spots().some((s) => s.id === this.selected)) this.selected = null;
+    this.selection.prune(this.spots());
     this.notify();
     this.updateNear();
   }
@@ -104,38 +107,22 @@ export class Session {
   // 住民の当たり範囲は体の箱（hitsResident）なので、hit は使わない
   spots(): Spot[] {
     const rs: Spot[] = this.residentList.map((r) => ({ id: residentSpotId(r.key), name: r.name, pos: r.pos, hit: { x: 0, y: 0, w: 0, h: 0 } }));
-    return [...rs, SHOP, ...partsInTown(this.repairState).map(partSpot)];
+    return [...rs, SHOP, ...partsInTown(this.errand.repair).map(partSpot)];
   }
 
   // 話せる（調べられる）距離にいる場所。変わったときだけ subscribe の相手に知らせる（React の useSyncExternalStore 用）
-  get nearSpot() { return this.near; }
-  get nearResident() { return !!this.near && isResidentSpot(this.near); }
+  get nearSpot() { return this.selection.near; }
+  get nearResident() { const near = this.selection.near; return !!near && isResidentSpot(near); }
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
-  private measureNear(): SpotId | null {
-    const p = this.sim.pos;
-    let best: SpotId | null = null, bestD = Infinity;
-    for (const s of this.spots()) {
-      const d = Math.hypot(p.x - s.pos.x, p.y - s.pos.y);
-      if (d <= (s.range ?? TALK_RANGE) && d < bestD) { best = s.id; bestD = d; }
-    }
-    return best;
-  }
-  private updateNear() {
-    const near = this.measureNear();
-    if (near === this.near) return;
-    if (this.selected && this.selected !== near) this.selected = null; // 選んだ場所の話せる距離を離れたら（なくなったら）選択も外す
-    this.near = near;
-    this.notify();
-  }
+  private updateNear() { if (this.selection.updateNear(this.sim.pos, this.spots())) this.notify(); }
 
   // スクーター修理の依頼と修理。errand.ts の操作（accept・collect・place など）を渡して進める。
   // 合わない操作は状態を変えず、理由の文を返す。保存はしない
-  get repair() { return this.repairState; }
+  get repair() { return this.errand.repair; }
   act(op: (r: Repair) => Outcome): Outcome {
-    const out = op(this.repairState);
+    const out = this.errand.act(op);
     if (!out.ok) return out;
-    this.repairState = out.next;
-    if (this.selected && !this.spots().some((s) => s.id === this.selected)) this.selected = null; // 拾って街から消えた部品の選択は外す
+    this.selection.prune(this.spots()); // 拾って街から消えた部品の選択は外す
     this.notify();
     this.updateNear(); // 部品が置かれた・なくなったので、近くにいる場所を測り直す
     return out;
