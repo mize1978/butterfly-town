@@ -112,6 +112,41 @@ describe("トップから前回の祭りの結果（#73）", () => {
     expect(host.textContent).toContain("前回の祭りの結果");
   });
 
+  it("進行中の街があるときは「続きから遊ぶ」になり、押すと新しい街を作らずに進行中の街へ戻る", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("祭りは成功！");
+    const labels = [...host.querySelectorAll("button")].map((b) => b.textContent);
+    expect(labels).not.toContain("もう一度遊ぶ →");
+    expect(host.textContent).not.toContain("最初の状態から始まります");
+    expect(host.textContent).toContain("進行中の街の続きから遊びます");
+    await click("続きから遊ぶ →");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+    expect(host.textContent).toContain("街からトップへ");
+  });
+
+  it("終わった街が無いときは「ゲストで遊ぶ」になり、結果の引き継ぎの注記は出さない", async () => {
+    resultReply = async () => json({}, 404);
+    await mount();
+    await click("前回の祭りの結果");
+    const labels = [...host.querySelectorAll("button")].map((b) => b.textContent);
+    expect(labels).not.toContain("もう一度遊ぶ →");
+    expect(host.textContent).not.toContain("引き継ぎません");
+    await click("ゲストで遊ぶ →");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(host.textContent).toContain("着せ替えからトップへ");
+  });
+
+  it("進行中の街が無く結果があるときは、これまでどおり「もう一度遊ぶ」と最初から始まる注記", async () => {
+    await mount();
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("最初の状態から始まります");
+    await click("もう一度遊ぶ →");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
   it("通信失敗を結果なしと混同せず、その場で再読込できる", async () => {
     resultReply = async () => { throw new TypeError("offline"); };
     await mount();
