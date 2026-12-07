@@ -236,3 +236,29 @@ describe("街の3人の住民（setResidents）", () => {
     });
   });
 });
+
+// #45 で選択・依頼の状態を Session から分けた。分ける前と同じく、街ごとに新しく始まり、止めて再開しても選択は残ること
+describe("選択と依頼の状態（#45 で分けた後も同じ動き）", () => {
+  it("新しい Session は、前の Session の依頼・選択を引き継がない", () => {
+    const first = new Session(TOWN, [ONE]);
+    first.act((r) => ({ ok: true, next: { ...r, accepted: true }, message: "" }));
+    expect(first.tapSpot(ONE.pos)).toBe(true); // 遠くからタップ＝選ぶだけ
+    expect(first.selectedSpot).toBe("resident-a");
+    const next = new Session(TOWN, [ONE]);
+    expect(next.repair.accepted).toBe(false);
+    expect(next.selectedSpot).toBeNull();
+    expect(next.nearSpot).toBeNull();
+  });
+
+  it("止めて再開しても、選んでいる場所と依頼の進み具合はそのまま", () => {
+    const s = new Session(TOWN, [ONE]);
+    s.act((r) => ({ ok: true, next: { ...r, accepted: true }, message: "" }));
+    s.tapSpot(ONE.pos);
+    s.pause();
+    expect(s.tapSpot(SHOP.pos)).toBe(false); // 止めている間は選べない
+    s.resume();
+    s.tick(RESUME_GUARD);
+    expect(s.selectedSpot).toBe("resident-a");
+    expect(s.repair.accepted).toBe(true);
+  });
+});
