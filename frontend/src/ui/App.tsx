@@ -94,7 +94,6 @@ export function App() {
   }, []);
 
   // 結果画面の「もう一度遊ぶ」（#34）：失敗してもトップへ移さず、結果画面に理由を出して、その場で押し直せるようにする
-  // （トップから前回の結果へ戻る入口はまだ無い・#73）
   const [retryError, setRetryError] = useState<string | null>(null);
   const retry = useCallback(async () => {
     setStarting(true);
@@ -113,7 +112,7 @@ export function App() {
   switch (screen) {
     case "checking":
       return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
-    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} starting={starting} notices={noticeList(notices)}
+    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} starting={starting} notices={noticeList(notices)}
       user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} />;
     case "register":
     case "login":
