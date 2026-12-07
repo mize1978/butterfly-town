@@ -8,8 +8,8 @@ import { App } from "./App";
 vi.mock("../title/TitleWater", () => ({
   TitleWater: () => null, initialWaterOn: () => false, saveWaterOn: () => {}
 }));
-vi.mock("./TownScreen", () => ({ TownScreen: ({ onExitToTitle }: { onExitToTitle: () => void }) =>
-  createElement("button", { onClick: onExitToTitle }, "街からトップへ") }));
+vi.mock("./TownScreen", () => ({ TownScreen: ({ onExitToTitle, playthrough }: { onExitToTitle: () => void; playthrough: { timeIndex: number } | null }) =>
+  createElement("button", { onClick: onExitToTitle, "data-time-index": playthrough?.timeIndex }, "街からトップへ") }));
 vi.mock("./DressScreen", () => ({ DressScreen: ({ onBack }: { onBack: () => void }) =>
   createElement("button", { onClick: onBack }, "着せ替えからトップへ") }));
 
@@ -124,6 +124,30 @@ describe("トップから前回の祭りの結果（#73）", () => {
     expect(host.textContent).toContain("進行中の街の続きから遊びます");
     await click("続きから遊ぶ →");
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+    expect(host.textContent).toContain("街からトップへ");
+  });
+
+  it("「続きから遊ぶ」は、押したときの進行中の街の状態を Rails から取り直して街へ戻る", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    current = { ...ongoing, time_index: 5 }; // 別のタブなどで進んだ
+    await click("前回の祭りの結果");
+    await click("続きから遊ぶ →");
+    const town = [...host.querySelectorAll("button")].find((b) => b.textContent === "街からトップへ");
+    expect(town?.getAttribute("data-time-index")).toBe("5");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
+  it("「続きから遊ぶ」で取り直しに失敗したら、結果画面に理由を出して押し直せる", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    fetchMock.mockImplementationOnce(async () => { throw new TypeError("offline"); });
+    await click("続きから遊ぶ →");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("サーバーに接続できませんでした");
+    await click("続きから遊ぶ →");
     expect(host.textContent).toContain("街からトップへ");
   });
 
