@@ -1,10 +1,13 @@
 // #85：幅の狭い画面（max-width: 640px）で、介入のパネルが画面の右へはみ出さないこと。
 // jsdom には配置の計算が無いので、styles.css の狭い画面向けの規則を読んで確かめる（実際の位置は PR に 390px のブラウザで測った値を残す）。
 // はみ出しの原因は3つ：①パネルが「介入」ボタンの左端（街の上部の途中）を起点にしている ②最小幅 300px ③「なにを」の選択欄が一番長い選択肢の幅まで広がる
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+// vitest は CSS の import を空にするので、ファイルを直接読む（画面の型に Node の型を足さないよう、必要な形だけ書く）
+type Fs = { readFileSync(path: URL, encoding: "utf8"): string };
+const fs = (globalThis as unknown as { process: { getBuiltinModule(id: "node:fs"): Fs } }).process.getBuiltinModule("node:fs");
+// コメントはセレクタの一部に読まれてしまうので、先に取り除く
+const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 
 // 狭い画面向けの @media ブロックの中身をすべて集める
 function narrowBlocks(src: string): string {
