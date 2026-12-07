@@ -99,9 +99,12 @@ export function App() {
     setStarting(true);
     setRetryError(null);
     try {
-      const { state } = await startPlaythrough();
+      const { state, created } = await startPlaythrough();
       setPlaythrough(state);
-      setScreen("dress");
+      // 画面が知らない進行中の街があった（別のタブで始めた・開いたときの確認に失敗した）：Rails は作らずにその街を返す。
+      // 「もう一度遊ぶ」の表示と違うので黙って進まず、結果画面のまま知らせる（ボタンは「続きから遊ぶ」に変わる・#73）
+      if (!created && state.status === "in_progress") setRetryError("進行中の街がありました。「続きから遊ぶ」で、その街へ戻れます。");
+      else setScreen("dress");
     } catch (e) {
       setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
     } finally {

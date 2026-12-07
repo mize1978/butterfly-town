@@ -45,7 +45,7 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
     {retryError && <p className="status error" role="alert">{retryError}</p>}
     <div className="actions">
       <button type="button" className="btn primary" onClick={next.onClick} disabled={starting}>{starting ? "街を準備しています…" : next.label}</button>
-      <button type="button" className="btn" onClick={onTitle}>トップへ戻る</button>
+      <button type="button" className="btn" onClick={onTitle} disabled={starting}>トップへ戻る</button>
     </div>
     </>
   );
