@@ -182,3 +182,32 @@ describe("トップから前回の祭りの結果（#73）", () => {
     expect(host.textContent).toContain("祭りは成功！");
   });
 });
+
+describe("結果画面を開いたとき、勝敗の見出しから見える（#79）", () => {
+  it("開いた直後のフォーカスは勝敗の見出しで、ボタンではない。ページの先頭へ戻す", async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    await mount();
+    await click("前回の祭りの結果");
+    const active = document.activeElement as HTMLElement;
+    expect(active.tagName).toBe("H1");
+    expect(active.textContent).toBe("祭りは成功！");
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("結果が無いときは、その案内にフォーカスする", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    resultReply = async () => json({}, 404);
+    await mount();
+    await click("前回の祭りの結果");
+    expect((document.activeElement as HTMLElement).textContent).toBe("終わった街がまだありません。");
+  });
+
+  it("読み込みに失敗したときは、その案内にフォーカスする", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    resultReply = async () => { throw new TypeError("offline"); };
+    await mount();
+    await click("前回の祭りの結果");
+    expect((document.activeElement as HTMLElement).getAttribute("role")).toBe("alert");
+  });
+});
