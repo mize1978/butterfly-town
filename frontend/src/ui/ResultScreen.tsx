@@ -1,6 +1,6 @@
 // 祭りの結果・振り返り・再挑戦（#34）。15の時間帯が終わった街の勝敗（Rails が決めた値）と、
 // 蝶を放った介入・時間帯ごとの出来事・住民どうしのやりとり（関係の変化）を出し、初期状態からもう一度遊べるようにする
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchResult, type FestivalResult } from "../api/result";
 import { interventionLines, relationshipChanges, timeline, verdict } from "../game/result";
 import { Frame } from "./Frame";
@@ -31,7 +31,7 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
     window.scrollTo(0, 0);
     lead.current?.focus({ preventScroll: true });
   }, [load.status]);
-  const setLead = (el: HTMLElement | null) => { lead.current = el; };
+  const setLead = useCallback((el: HTMLElement | null) => { lead.current = el; }, []); // 毎回作り直さない（作り直すと描画のたびに付け外しされる）
 
   // 押したときに実際に起きることに合わせて、ボタンの名前と注記を選ぶ
   const next = ongoing && onContinue
