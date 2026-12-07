@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { App } from "./App";
+
+// 街の描画だけ置き換える。トップ・結果画面・API は本物を通す。
+vi.mock("../title/TitleWater", () => ({
+  TitleWater: () => null, initialWaterOn: () => false, saveWaterOn: () => {}
+}));
+vi.mock("./TownScreen", () => ({ TownScreen: ({ onExitToTitle }: { onExitToTitle: () => void }) =>
+  createElement("button", { onClick: onExitToTitle }, "街からトップへ") }));
+vi.mock("./DressScreen", () => ({ DressScreen: ({ onBack }: { onBack: () => void }) =>
+  createElement("button", { onClick: onBack }, "着せ替えからトップへ") }));
+
+const finished = {
+  result: "success", festival_progress: 8, success_progress: 7,
+  time_slots: 15, interventions_used: 1, events: []
+};
+const ongoing = {
+  status: "in_progress", time_index: 3, time_slots: 15,
+  festival_progress: 2, interventions_left: 2, residents: []
+};
+let host: HTMLDivElement;
+let root: Root;
+let current: typeof ongoing | null;
+let resultReply: () => Promise<Response>;
+const fetchMock = vi.fn();
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+async function mount() {
+  await act(async () => { root.render(createElement(App)); });
+}
+async function click(label: string) {
+  const button = [...host.querySelectorAll("button")].find((b) => b.textContent === label);
+  expect(button, `ボタン「${label}」がある`).toBeDefined();
+  await act(async () => { button!.click(); });
+}
+async function remount() {
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await mount();
+}
+
+beforeEach(() => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  current = null;
+  resultReply = async () => json(finished);
+  fetchMock.mockReset().mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/v1/session") return json({ user: null });
+    if (url === "/api/v1/playthrough/result") return resultReply();
+    if (url === "/api/v1/playthrough" && init?.method === "POST") {
+      current = ongoing;
+      return json(ongoing, 201);
+    }
+    if (url === "/api/v1/playthrough") return current ? json(current) : json({}, 404);
+    throw new Error(`想定外のAPI: ${url}`);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("トップから前回の祭りの結果（#73）", () => {
+  it("結果を見る前に再読み込みしても、トップから結果を開ける", async () => {
+    await mount();
+    await remount();
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("祭りは成功！");
+    expect(host.textContent).toContain("祭りの準備 8（成功ライン 7）");
+    expect(fetchMock).toHaveBeenCalledWith("/api/v1/playthrough/result", expect.objectContaining({ credentials: "same-origin" }));
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
+  });
+
+  it("結果からトップへ戻って、同じ入口からもう一度開ける", async () => {
+    await mount();
+    await click("前回の祭りの結果");
+    await click("トップへ戻る");
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("祭りは成功！");
+  });
+
+  it("新しい街を始めた後でも、トップから前回の結果を開ける", async () => {
+    await mount();
+    await click("ゲストで遊ぶ →");
+    await click("着せ替えからトップへ");
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("祭りは成功！");
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+  });
+
+  it("進行中の街へ再開してからトップへ戻った場合も、結果を開ける", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("祭りは成功！");
+  });
+
+  it("終わった街が無いときは、その案内とトップへの戻り先がある", async () => {
+    resultReply = async () => json({}, 404);
+    await mount();
+    await click("前回の祭りの結果");
+    expect(host.textContent).toContain("終わった街がまだありません。");
+    await click("トップへ戻る");
+    expect(host.textContent).toContain("前回の祭りの結果");
+  });
+
+  it("通信失敗を結果なしと混同せず、その場で再読込できる", async () => {
+    resultReply = async () => { throw new TypeError("offline"); };
+    await mount();
+    await click("前回の祭りの結果");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("サーバーに接続できませんでした");
+    expect(host.textContent).not.toContain("終わった街がまだありません。");
+    resultReply = async () => json(finished);
+    await click("もう一度読み込む");
+    expect(host.textContent).toContain("祭りは成功！");
+  });
+});
