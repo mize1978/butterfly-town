@@ -94,15 +94,34 @@ export function App() {
   }, []);
 
   // 結果画面の「もう一度遊ぶ」（#34）：失敗してもトップへ移さず、結果画面に理由を出して、その場で押し直せるようにする
-  // （トップから前回の結果へ戻る入口はまだ無い・#73）
   const [retryError, setRetryError] = useState<string | null>(null);
   const retry = useCallback(async () => {
     setStarting(true);
     setRetryError(null);
     try {
-      const { state } = await startPlaythrough();
+      const { state, created } = await startPlaythrough();
       setPlaythrough(state);
-      setScreen("dress");
+      // 画面が知らない進行中の街があった（別のタブで始めた・開いたときの確認に失敗した）：Rails は作らずにその街を返す。
+      // 「もう一度遊ぶ」の表示と違うので黙って進まず、結果画面のまま知らせる（ボタンは「続きから遊ぶ」に変わる・#73）
+      if (!created && state.status === "in_progress") setRetryError("進行中の街がありました。「続きから遊ぶ」で、その街へ戻れます。");
+      else setScreen("dress");
+    } catch (e) {
+      setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
+    } finally {
+      setStarting(false);
+    }
+  }, []);
+
+  // 結果画面の「続きから遊ぶ」（#73）：進行中の街は作り直さない。押したときの状態を Rails から取り直して街へ戻す
+  // （画面が覚えている状態は、別のタブなどで進んでいると古いため）。進行中でなくなっていたら、結果画面のまま理由を出す
+  const resume = useCallback(async () => {
+    setStarting(true);
+    setRetryError(null);
+    try {
+      const state = await fetchPlaythrough();
+      setPlaythrough(state);
+      if (state?.status === "in_progress") setScreen("town");
+      else setRetryError("進行中の街はもうありません。");
     } catch (e) {
       setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
     } finally {
@@ -113,7 +132,7 @@ export function App() {
   switch (screen) {
     case "checking":
       return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
-    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} starting={starting} notices={noticeList(notices)}
+    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} starting={starting} notices={noticeList(notices)}
       user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} />;
     case "register":
     case "login":
@@ -122,6 +141,8 @@ export function App() {
     case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
     case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
     // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
-    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting} />;
+    // トップから開いたとき（#73）、同じブラウザに進行中の街があれば「続きから遊ぶ」で、その街へ戻す（新しい街は作らない）
+    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
+      ongoing={playthrough?.status === "in_progress"} onContinue={resume} />;
   }
 }

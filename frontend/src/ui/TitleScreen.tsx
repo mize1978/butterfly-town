@@ -7,8 +7,8 @@ import type { User } from "../api/auth";
 import { initialWaterOn, saveWaterOn, TitleWater } from "../title/TitleWater";
 import { Locked } from "./Frame";
 
-export function TitleScreen({ onGuest, onHowTo, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
-  onGuest: () => void; onHowTo: () => void;
+export function TitleScreen({ onGuest, onHowTo, onLastResult, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
+  onGuest: () => void; onHowTo: () => void; onLastResult: () => void;
   user?: User | null; // ログイン中のユーザー
   onRegister?: () => void; onLogin?: () => void; onLogout?: () => void;
   leaving?: boolean; // ログアウトの通信の途中
@@ -32,6 +32,7 @@ export function TitleScreen({ onGuest, onHowTo, starting = false, notices = [], 
         {notices.map((n) => <p key={n} className="status error" role="alert">{n}</p>)}
         <button type="button" className="btn primary start" onClick={onGuest} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "ゲストで遊ぶ →"}</button>
         <button type="button" className="btn ghost" onClick={onHowTo}>遊び方</button>
+        <button type="button" className="btn ghost" onClick={onLastResult}>前回の祭りの結果</button>
         <div className="title-account">
           {user ? (
             <>

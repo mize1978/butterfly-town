@@ -6,9 +6,11 @@ import { interventionLines, relationshipChanges, timeline, verdict } from "../ga
 import { Frame } from "./Frame";
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "none" } | { status: "ready"; result: FestivalResult };
-type Props = { onRetry: () => void; onTitle: () => void; starting: boolean; retryError?: string | null };
+// ongoing：同じブラウザに進行中の街がある（トップから結果を開いた場合・#73）。このとき「もう一度遊ぶ」は新しい街を作らず続きになるので、
+// 「続きから遊ぶ」として onContinue で進行中の街へ戻す
+type Props = { onRetry: () => void; onTitle: () => void; starting: boolean; retryError?: string | null; ongoing?: boolean; onContinue?: () => void };
 
-export function ResultScreen({ onRetry, onTitle, starting, retryError = null }: Props) {
+export function ResultScreen({ onRetry, onTitle, starting, retryError = null, ongoing = false, onContinue }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -21,12 +23,19 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null }: 
     return () => { alive = false; };
   }, [attempt]);
 
+  // 押したときに実際に起きることに合わせて、ボタンの名前と注記を選ぶ
+  const next = ongoing && onContinue
+    ? { label: "続きから遊ぶ →", onClick: onContinue, note: "進行中の街の続きから遊びます（進行中の街の住民・記憶・介入の回数・祭りの準備はそのままです）。" }
+    : load.status === "none"
+      ? { label: "ゲストで遊ぶ →", onClick: onRetry, note: null }
+      : { label: "もう一度遊ぶ →", onClick: onRetry, note: "もう一度遊ぶと、住民の場所・記憶・介入の回数・祭りの準備は最初の状態から始まります（この街の出来事は引き継ぎません）。" };
+
   const actions = (
     <>
     {retryError && <p className="status error" role="alert">{retryError}</p>}
     <div className="actions">
-      <button type="button" className="btn primary" onClick={onRetry} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "もう一度遊ぶ →"}</button>
-      <button type="button" className="btn" onClick={onTitle}>トップへ戻る</button>
+      <button type="button" className="btn primary" onClick={next.onClick} disabled={starting} autoFocus>{starting ? "街を準備しています…" : next.label}</button>
+      <button type="button" className="btn" onClick={onTitle} disabled={starting}>トップへ戻る</button>
     </div>
     </>
   );
@@ -44,7 +53,7 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null }: 
         {load.status === "none" && <p className="status">終わった街がまだありません。</p>}
         {load.status === "ready" && <ResultBody result={load.result} />}
         {load.status !== "loading" && actions}
-        <p className="note">もう一度遊ぶと、住民の場所・記憶・介入の回数・祭りの準備は最初の状態から始まります（この街の出来事は引き継ぎません）。</p>
+        {load.status !== "loading" && next.note && <p className="note">{next.note}</p>}
       </main>
     </Frame>
   );
