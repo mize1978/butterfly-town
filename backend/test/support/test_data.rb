@@ -15,7 +15,8 @@ module TestData
   # 住民も記憶も無い街（DB の制約を確かめるテスト用）
   def empty_playthrough(guest: new_guest, **attrs) = Playthrough.create!({ guest: guest, mission_key: Playthrough::MISSION }.merge(attrs))
 
-  def resident_of(playthrough, key) = playthrough.residents.find_by!(key: key)
+  # 1件だけ直接読む（playthrough.residents を通すと strict_loading の n_plus_one_only で「まとめて読んだもの」扱いになる・#36）
+  def resident_of(playthrough, key) = Resident.find_by!(playthrough: playthrough, key: key)
 
   # 住民を1人足す（empty_playthrough の街に、制約を確かめるために入れるとき）
   def add_resident(playthrough, key) = playthrough.residents.create!(key: key)

@@ -22,7 +22,7 @@ module Api
 
       # 最後の時間帯を確定した直後の再送（二度押し）にも、確定済みとして答えられるように、終わった街も探す
       def finished_playthrough
-        current_guest&.playthroughs&.where(status: "finished", mission_key: Playthrough::MISSION)&.order(:finished_at)&.last
+        current_guest && Playthrough.finished.where(guest: current_guest, mission_key: Playthrough::MISSION).order(:finished_at).last
       end
 
       def body(playthrough, result)
