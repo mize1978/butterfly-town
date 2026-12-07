@@ -1,6 +1,6 @@
 // 祭りの結果・振り返り・再挑戦（#34）。15の時間帯が終わった街の勝敗（Rails が決めた値）と、
 // 蝶を放った介入・時間帯ごとの出来事・住民どうしのやりとり（関係の変化）を出し、初期状態からもう一度遊べるようにする
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchResult, type FestivalResult } from "../api/result";
 import { interventionLines, relationshipChanges, timeline, verdict } from "../game/result";
 import { Frame } from "./Frame";
@@ -23,6 +23,16 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
     return () => { alive = false; };
   }, [attempt]);
 
+  // 開いたとき・読み込み直したとき（#79）：ボタンへ自動でフォーカスすると、390px では下までスクロールして勝敗の見出しが画面外になる。
+  // ページの先頭へ戻し、勝敗の見出し（結果が無い・失敗したときはその案内）へ、スクロールさせずにフォーカスする
+  const lead = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (load.status === "loading") return;
+    window.scrollTo(0, 0);
+    lead.current?.focus({ preventScroll: true });
+  }, [load.status]);
+  const setLead = (el: HTMLElement | null) => { lead.current = el; };
+
   // 押したときに実際に起きることに合わせて、ボタンの名前と注記を選ぶ
   const next = ongoing && onContinue
     ? { label: "続きから遊ぶ →", onClick: onContinue, note: "進行中の街の続きから遊びます（進行中の街の住民・記憶・介入の回数・祭りの準備はそのままです）。" }
@@ -34,7 +44,7 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
     <>
     {retryError && <p className="status error" role="alert">{retryError}</p>}
     <div className="actions">
-      <button type="button" className="btn primary" onClick={next.onClick} disabled={starting} autoFocus>{starting ? "街を準備しています…" : next.label}</button>
+      <button type="button" className="btn primary" onClick={next.onClick} disabled={starting}>{starting ? "街を準備しています…" : next.label}</button>
       <button type="button" className="btn" onClick={onTitle}>トップへ戻る</button>
     </div>
     </>
@@ -45,13 +55,13 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
       <main className="page result-page">
         {load.status === "loading" && <p className="status" role="status">結果を確かめています…</p>}
         {load.status === "error" && (
-          <div className="status error" role="alert">
+          <div className="status error" role="alert" tabIndex={-1} ref={setLead}>
             <p>{load.message}</p>
             <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>もう一度読み込む</button>
           </div>
         )}
-        {load.status === "none" && <p className="status">終わった街がまだありません。</p>}
-        {load.status === "ready" && <ResultBody result={load.result} />}
+        {load.status === "none" && <p className="status" tabIndex={-1} ref={setLead}>終わった街がまだありません。</p>}
+        {load.status === "ready" && <ResultBody result={load.result} headingRef={setLead} />}
         {load.status !== "loading" && actions}
         {load.status !== "loading" && next.note && <p className="note">{next.note}</p>}
       </main>
@@ -59,12 +69,12 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
   );
 }
 
-function ResultBody({ result }: { result: FestivalResult }) {
+function ResultBody({ result, headingRef }: { result: FestivalResult; headingRef: (el: HTMLElement | null) => void }) {
   const v = verdict(result), mine = interventionLines(result), pairs = relationshipChanges(result), slots = timeline(result);
   return (
     <>
       <header className={`result-verdict ${v.success ? "success" : "failure"}`}>
-        <h1>{v.title}</h1>
+        <h1 tabIndex={-1} ref={headingRef}>{v.title}</h1>
         <p>{v.detail}・蝶を放った回数 {result.interventionsUsed}</p>
       </header>
       <section className="result-section" aria-labelledby="result-mine">

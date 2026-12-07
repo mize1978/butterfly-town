@@ -57,6 +57,7 @@ beforeEach(() => {
     throw new Error(`想定外のAPI: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("scrollTo", vi.fn()); // jsdom は scrollTo を持たない（結果画面が開いたときに先頭へ戻す・#79）
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
