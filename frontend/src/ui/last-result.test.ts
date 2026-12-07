@@ -58,6 +58,7 @@ beforeEach(() => {
     throw new Error(`想定外のAPI: ${url}`);
   });
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("scrollTo", vi.fn()); // jsdom は scrollTo を持たない（結果画面が開いたときに先頭へ戻す・#79）
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -207,5 +208,51 @@ describe("トップから前回の祭りの結果（#73）", () => {
     resultReply = async () => json(finished);
     await click("もう一度読み込む");
     expect(host.textContent).toContain("祭りは成功！");
+  });
+});
+
+describe("結果画面を開いたとき、勝敗の見出しから見える（#79）", () => {
+  it("開いた直後のフォーカスは勝敗の見出しで、ボタンではない。ページの先頭へ戻す", async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    await mount();
+    await click("前回の祭りの結果");
+    const active = document.activeElement as HTMLElement;
+    expect(active.tagName).toBe("H1");
+    expect(active.textContent).toBe("祭りは成功！");
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it("表示し直しても（通信の失敗で理由が出るなど）、フォーカスと先頭への移動は繰り返さない", async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    const resume = [...host.querySelectorAll("button")].find((b) => b.textContent === "続きから遊ぶ →")!;
+    resume.focus();
+    fetchMock.mockImplementationOnce(async () => { throw new TypeError("offline"); });
+    await act(async () => { resume.click(); });
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("サーバーに接続できませんでした");
+    expect(document.activeElement).toBe(resume);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("結果が無いときは、その案内にフォーカスする", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    resultReply = async () => json({}, 404);
+    await mount();
+    await click("前回の祭りの結果");
+    expect((document.activeElement as HTMLElement).textContent).toBe("終わった街がまだありません。");
+  });
+
+  it("読み込みに失敗したときは、その案内にフォーカスする", async () => {
+    vi.stubGlobal("scrollTo", vi.fn());
+    resultReply = async () => { throw new TypeError("offline"); };
+    await mount();
+    await click("前回の祭りの結果");
+    expect((document.activeElement as HTMLElement).getAttribute("role")).toBe("alert");
   });
 });
