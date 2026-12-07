@@ -1,6 +1,6 @@
 // 祭りの結果・振り返り・再挑戦（#34）。15の時間帯が終わった街の勝敗（Rails が決めた値）と、
 // 蝶を放った介入・時間帯ごとの出来事・住民どうしのやりとり（関係の変化）を出し、初期状態からもう一度遊べるようにする
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fetchResult, type FestivalResult } from "../api/result";
 import { interventionLines, relationshipChanges, timeline, verdict } from "../game/result";
 import { Frame } from "./Frame";
@@ -40,11 +40,16 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
       ? { label: "ゲストで遊ぶ →", onClick: onRetry, note: null }
       : { label: "もう一度遊ぶ →", onClick: onRetry, note: "もう一度遊ぶと、住民の場所・記憶・介入の回数・祭りの準備は最初の状態から始まります（この街の出来事は引き継ぎません）。" };
 
+  // 押したボタン（#88）：通信中も disabled にしない。disabled にすると、押したボタンからフォーカスが外れて body へ落ち、
+  // 失敗したあと理由も押し直す場所も分からなくなる。代わりに aria-disabled で押せないことを伝え、通信中の押下は無視する（二重に送らない）。
+  // 失敗の理由はボタンの説明として結びつけ、フォーカスのあるボタンから読めるようにする
+  const errorId = useId();
   const actions = (
     <>
-    {retryError && <p className="status error" role="alert">{retryError}</p>}
+    {retryError && <p className="status error" role="alert" id={errorId}>{retryError}</p>}
     <div className="actions">
-      <button type="button" className="btn primary" onClick={next.onClick} disabled={starting}>{starting ? "街を準備しています…" : next.label}</button>
+      <button type="button" className="btn primary" aria-disabled={starting} aria-describedby={retryError ? errorId : undefined}
+        onClick={() => { if (!starting) next.onClick(); }}>{starting ? "街を準備しています…" : next.label}</button>
       <button type="button" className="btn" onClick={onTitle} disabled={starting}>トップへ戻る</button>
     </div>
     </>
