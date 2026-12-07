@@ -258,6 +258,11 @@ p { margin: 0; }
     box-shadow: 0 3px 10px rgba(20, 40, 35, .25); }
   .slot-button small { font-size: 10px; }
   .intervention { pointer-events: auto; } /* 介入のボタンとパネルも押せるようにする（.town-top は街の絵へのタップを通すため押せない設定） */
+  /* 介入のパネル（#85）：「介入」ボタンの左端を起点にすると 390px で右へはみ出すので、起点を街の上部（.town-top・画面の左右8pxの内側）にし、
+     その幅いっぱいに置く。選択欄は一番長い選択肢の幅まで広がるので、パネルの幅に収める */
+  .intervention { position: static; }
+  .intervention-panel { left: 0; right: 0; min-width: 0; max-width: 420px; }
+  .intervention-panel select { max-width: 100%; }
   .slot-result { font-size: 12px; max-height: 4.6em; overflow-y: auto; pointer-events: auto; }
   .slot-result:empty { display: none; }
   .slot-result p { background: rgba(251, 247, 236, .92); border-radius: 10px; padding: 2px 10px; }
