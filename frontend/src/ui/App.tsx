@@ -121,6 +121,8 @@ export function App() {
     case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
     case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
     // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
-    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting} />;
+    // トップから開いたとき（#73）、同じブラウザに進行中の街があれば「続きから遊ぶ」で、その街へそのまま戻す（新しい街は作らない）
+    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
+      ongoing={playthrough?.status === "in_progress"} onContinue={() => { setRetryError(null); setScreen("town"); }} />;
   }
 }
