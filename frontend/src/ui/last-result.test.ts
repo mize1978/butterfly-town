@@ -256,3 +256,67 @@ describe("結果画面を開いたとき、勝敗の見出しから見える（#
     expect((document.activeElement as HTMLElement).getAttribute("role")).toBe("alert");
   });
 });
+
+// #88：失敗が遅れて返ると（実際の通信では必ずそう）、押したボタンが通信中に押せなくなった時点でフォーカスが body へ落ちていた
+describe("結果画面のボタンの通信が遅れて失敗したとき（#88）", () => {
+  // 失敗を遅らせる：通信中の画面（押したボタンが「街を準備しています…」になる）を一度描画させてから失敗を返す
+  function failLater(match: (url: string, init?: RequestInit) => boolean) {
+    let fail!: () => void;
+    const pending = new Promise<never>((_, reject) => { fail = () => reject(new TypeError("offline")); });
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => (match(url, init) ? pending : original(url, init)));
+    return async () => {
+      // 通信中のまま、実際の時間を少し進める（押せなくなったボタンからフォーカスを外す処理は、この間に動く）
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+      await act(async () => { fail(); await pending.catch(() => {}); });
+      fetchMock.mockImplementation(original);
+    };
+  }
+  const primary = () => host.querySelector<HTMLButtonElement>(".actions .btn.primary")!;
+  const playthroughGets = () => fetchMock.mock.calls.filter(([url, init]) => url === "/api/v1/playthrough" && init?.method !== "POST").length;
+  const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").length;
+
+  it("「続きから遊ぶ」：失敗のあともフォーカスはボタンにあり、理由を読めて、押し直すと街へ戻れる", async () => {
+    current = ongoing;
+    await mount();
+    await click("街からトップへ");
+    await click("前回の祭りの結果");
+    const button = primary();
+    expect(button.textContent).toBe("続きから遊ぶ →");
+    button.focus();
+    const fail = failLater((url, init) => url === "/api/v1/playthrough" && init?.method !== "POST");
+    const before = playthroughGets();
+    await act(async () => { button.click(); });
+    expect(primary().textContent).toBe("街を準備しています…");
+    expect(document.activeElement).toBe(primary()); // 通信中もフォーカスは落ちない
+    await act(async () => { primary().click(); }); // 通信中にもう一度押しても
+    expect(playthroughGets() - before).toBe(1); // 二重には送らない
+    await fail();
+    const alert = host.querySelector('[role="alert"]')!;
+    expect(alert.textContent).toContain("サーバーに接続できませんでした");
+    expect(document.activeElement).toBe(primary()); // body へ落ちない
+    expect(primary().getAttribute("aria-describedby")).toBe(alert.id); // フォーカスのあるボタンから理由を読める
+    expect(primary().textContent).toBe("続きから遊ぶ →");
+    await act(async () => { primary().click(); }); // 押し直せる
+    expect(host.querySelector("[data-time-index]")).not.toBeNull();
+  });
+
+  it("「もう一度遊ぶ」：失敗のあともフォーカスはボタンにあり、二重には送らず、押し直せる", async () => {
+    await mount();
+    await click("前回の祭りの結果");
+    const button = primary();
+    expect(button.textContent).toBe("もう一度遊ぶ →");
+    button.focus();
+    const fail = failLater((_, init) => init?.method === "POST");
+    await act(async () => { button.click(); });
+    expect(document.activeElement).toBe(primary());
+    await act(async () => { primary().click(); });
+    expect(posts()).toBe(1);
+    await fail();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("サーバーに接続できませんでした");
+    expect(document.activeElement).toBe(primary());
+    await act(async () => { primary().click(); });
+    expect(posts()).toBe(2);
+    expect(host.textContent).toContain("着せ替えからトップへ");
+  });
+});

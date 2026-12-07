@@ -10,10 +10,10 @@ p { margin: 0; }
 
 .btn { font: inherit; font-size: 16px; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink);
   padding: 10px 16px; min-height: 44px; }
-.btn:hover:not(:disabled) { border-color: var(--forest); }
+.btn:hover:not(:disabled):not([aria-disabled="true"]) { border-color: var(--forest); }
 .btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .btn.primary { background: var(--dark); border-color: var(--dark); color: var(--on-dark); }
-.btn:disabled { cursor: not-allowed; background: #efede6; color: #8f948d; border-style: dashed; }
+.btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; background: #efede6; color: #8f948d; border-style: dashed; }
 .btn.wide { width: 100%; text-align: left; }
 
 /* 共通の枠：上の深緑の帯 */
