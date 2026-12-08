@@ -1,7 +1,7 @@
 // 試作素材を ~/outputs から public/art へ複製する（元の素材は読むだけで変更しない）。
 // public/art は .gitignore 済み。素材の権利条件が未確認のため、リポジトリには入れない。
 // 使うのは街の背景（修理屋の店先にスクーターを描き足した版。出どころ・新旧比較は SHOP_SRC の1つ上の REPORT.md）と、女の子・アイボリーの歩行シート（横・斜め前・斜め後ろ・正面）と待機姿勢（5方向）、
-// 仮の住民（名前のない一般住民）の立ち絵1枚（出どころ・確認結果は RES_SRC の1つ上の REPORT.md）。
+// 住民 a・b・c の立ち絵3枚（みぜが ChatGPT で作った「バタフライタウンの村人三人組」を1人ずつに分けたもの。出どころ・切り分け方は RES_SRC の1つ上の REPORT.md）。
 // 出典は描画試作（feature/walk-ride-spike の render-spike/scripts/copy-art.mjs）と同じで、複製先の名前も同じ。
 // 使い方：npm run art   （複製元は ART_SRC・DIAG_SRC・FRONT_SRC・RES_SRC・SHOP_SRC・SIDE_SRC で変更可）
 import { createHash } from "node:crypto";
@@ -12,7 +12,7 @@ import { join } from "node:path";
 const SRC = process.env.ART_SRC || join(homedir(), "outputs/butterfly-art-prototype-02-walk-v2/assets");
 const DIAG_SRC = process.env.DIAG_SRC || join(homedir(), "outputs/butterfly-diagonal-walk-02/assets");
 const FRONT_SRC = process.env.FRONT_SRC || join(homedir(), "outputs/butterfly-direction-study-01/assets");
-const RES_SRC = process.env.RES_SRC || join(homedir(), "outputs/butterfly-resident-placeholder-01/assets");
+const RES_SRC = process.env.RES_SRC || join(homedir(), "outputs/butterfly-residents-trio-01/assets");
 const SHOP_SRC = process.env.SHOP_SRC || join(homedir(), "outputs/butterfly-town-scooter-shop-01/assets");
 // 横向きの歩行シート：コマ1・3（跳ねポーズ）を通過ポーズに描き直した版。コマ0・2は元の絵と画素まで同じ（元の素材は ART_SRC に残す）
 const SIDE_SRC = process.env.SIDE_SRC || join(homedir(), "outputs/walk-redraw-20261127");
@@ -23,7 +23,7 @@ const FILES = [
   [DIAG_SRC, "girl-walk-se-base"], [DIAG_SRC, "girl-walk-ne-base"],
   [FRONT_SRC, "girl-walk-s-ivory-6", "girl-walk-s-base"],
   ...["s", "se", "e", "ne", "n"].map((d) => [FRONT_SRC, `girl-idle-${d}-ivory`, `girl-idle-${d}-base`]),
-  [RES_SRC, "resident-a-candidate-2", "resident-a"]
+  ...["a", "b", "c"].map((k) => [RES_SRC, `resident-${k}`])
 ];
 const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 

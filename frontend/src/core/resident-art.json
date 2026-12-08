@@ -1,0 +1,9 @@
+{
+  "_comment": "住民の立ち絵の大きさと足元（絵の px）。元は ~/outputs/butterfly-residents-trio-01（みぜが ChatGPT で作った「バタフライタウンの村人三人組」を1人ずつに分けたもの。左から A・B・C）。3人とも referenceFigureH を基準に同じ倍率で描く",
+  "referenceFigureH": 869,
+  "residents": {
+    "a": { "file": "resident-a", "canvasSize": [263, 886], "footX": 179, "footY": 881, "figureH": 869 },
+    "b": { "file": "resident-b", "canvasSize": [413, 872], "footX": 228, "footY": 865, "figureH": 853 },
+    "c": { "file": "resident-c", "canvasSize": [281, 835], "footX": 130, "footY": 826, "figureH": 814 }
+  }
+}
