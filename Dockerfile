@@ -3,8 +3,9 @@
 # 2. Rails の本番用 gem だけを入れる
 # 3. ビルドした画面を Rails の public/ に置き、同じオリジンで /api と画面を配る（CORS を使わない）
 # 開発・テスト用は backend/Dockerfile.dev（Docker Compose）。
-# 素材（frontend/public/art）は権利条件が未確認のため、.dockerignore でイメージに入れない（README・copy-art.mjs を参照）。
-# 代わりに、図形だけで描く仮素材（scripts/make-placeholder-art.mjs。外部の素材を使わない）をビルドのときに作って入れる。
+# 素材（frontend/public/art）は、ビルドする場所にある完成の絵をそのまま使う（make-placeholder-art.mjs は既にある絵を上書きしない）。
+# 無い絵だけ、図形だけで描く仮素材（外部の素材を使わない）で埋める。public/art は .gitignore 済みなので、
+# GitHub から作るビルド（Render）には完成の絵が無く、今まで通り仮素材になる（完成の絵をどこから入れるかは、みぜが決める）。
 
 FROM node:26.5.0-bookworm-slim AS frontend
 WORKDIR /app/frontend
