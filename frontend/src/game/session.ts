@@ -8,7 +8,7 @@ import { walkerActors, type Actor } from "../core/walker";
 import type { Point, Town } from "../core/world";
 import { isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
 import { ErrandState } from "./errand-state";
-import { Selection } from "./selection";
+import { inReach, Selection } from "./selection";
 import type { PlacedResident } from "./residents";
 import { hitsResident, hitsTag, type Rect } from "./sample-resident";
 import { startFlight, stepFlight, type Flight } from "./butterfly";
@@ -82,7 +82,8 @@ export class Session {
     if (!this.accepting) return true; // 閉じた直後のタップは、住民などを開き直さず、地面への移動にもしない（受け流す）
     const hit = this.spots().find((s) => (isResidentSpot(s.id) ? hitsResident(s, p, tags[s.id]) : hitsSpot(s, p, tags[s.id])));
     if (!hit) return false;
-    if (hit.id === this.selection.near) { this.setSelected(null); this.onOpen?.(hit.id); }
+    // 一番近い場所でなくても、タップした場所の話せる（調べられる）距離にいれば開く（店先に住民が立っていても店を開ける）
+    if (inReach(this.sim.pos, hit)) { this.setSelected(null); this.onOpen?.(hit.id); }
     else this.setSelected(hit.id);
     return true;
   }

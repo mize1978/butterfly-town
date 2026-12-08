@@ -4,12 +4,17 @@ import type { Point } from "../core/world";
 import type { Spot, SpotId } from "./errand";
 import { TALK_RANGE } from "./sample-resident";
 
+// その場所の話せる（調べられる）距離にいるか
+export function inReach(p: Point, s: Spot): boolean {
+  return Math.hypot(p.x - s.pos.x, p.y - s.pos.y) <= (s.range ?? TALK_RANGE);
+}
+
 // 話せる（調べられる）距離にいる場所。複数なら一番近いところ。届かなければ null
 export function nearestSpot(p: Point, spots: readonly Spot[]): SpotId | null {
   let best: SpotId | null = null, bestD = Infinity;
   for (const s of spots) {
     const d = Math.hypot(p.x - s.pos.x, p.y - s.pos.y);
-    if (d <= (s.range ?? TALK_RANGE) && d < bestD) { best = s.id; bestD = d; }
+    if (inReach(p, s) && d < bestD) { best = s.id; bestD = d; }
   }
   return best;
 }
