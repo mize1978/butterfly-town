@@ -237,6 +237,20 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     expect(ids).toEqual(["shop"]);
   });
 
+  it("店先の住民の方が近くても、遠くから店をタップして着いたら、話す相手は店（案内・名札の強調も店）", () => {
+    // 390px：店をタップして着いても「住民cをタップすると話せます」と出て、店と話せることが分からなかった
+    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    const s = new Session(TOWN, [C]);
+    walkTo(s, { x: 760, y: 600 });
+    expect(s.nearSpot).toBe("resident-c");
+    s.tapSpot(onShop);
+    run(s, 6);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
+    expect(s.nearSpot).toBe("shop");
+    walkTo(s, C.pos, 2); // 自分で歩き直したら、いつもどおり一番近い相手に戻る
+    expect(s.nearSpot).toBe("resident-c");
+  });
+
   it("歩いている途中で地面をタップしたら、そちらへ行き先を変える（店では止まらない）", () => {
     const s = new Session(TOWN, [ONE]);
     s.tapSpot(onShop);
