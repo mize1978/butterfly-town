@@ -70,6 +70,15 @@ describe("保存についての案内", () => {
   it("トップ（ログイン前）", () => expectAccurate(staticText(title(null))));
   it("トップ（ログイン中）", () => expectAccurate(staticText(title({ email: "player@example.test" }))));
 
+  // アカウントに保存した街を開く「つづきから」は未実装。押せないボタンは並べず、説明と戻り方だけを出す
+  it("トップに押せない「つづきから」ボタンを出さず、進行中の街への戻り方は書く", () => {
+    for (const user of [null, { email: "player@example.test" }]) {
+      const html = renderToStaticMarkup(title(user));
+      expect(html).not.toMatch(/<button[^>]*>つづきから<\/button>/);
+      expect(staticText(title(user))).toContain("進行中の街へは「ゲストで遊ぶ」から戻れます。");
+    }
+  });
+
   it("登録画面とログイン画面", async () => {
     for (const mode of ["register", "login"] as const) {
       expectAccurate(await show(createElement(AuthScreen, { key: mode, mode, onDone: noop, onSwitch: noop, onBack: noop })));
