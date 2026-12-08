@@ -105,6 +105,9 @@ p { margin: 0; }
 .town-stage { --stage-w: min(100%, calc((100dvh - 230px) * 5 / 3)); width: var(--stage-w); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .town-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .town-name { font-weight: 700; }
+button.badge.errand-badge { background: var(--cream, #fff8e7); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+button.badge.errand-badge:disabled { cursor: default; }
+.errand-map { font-size: 11px; text-decoration: underline; }
 .badge { font-size: 13px; color: var(--note); border: 1px solid var(--note); border-radius: 999px; padding: 1px 10px; }
 .world-wrap { width: 100%; aspect-ratio: 5 / 3; min-width: 0; display: flex; }
 /* min-width/min-height を 0 にして、キャンバスの大きさで枠が広がらないようにする（Phaser の FIT は枠の大きさを測って縮める） */
@@ -201,6 +204,9 @@ p { margin: 0; }
 .map-mark span { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--forest);
   background: rgba(255, 249, 233, .94); border-radius: 999px; padding: 2px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .map-mark.here::before { left: -9px; top: -9px; width: 18px; height: 18px; background: #e8553e; border-width: 3px; animation: map-here 1.4s ease-in-out infinite; }
+.map-mark.goal::before { left: -9px; top: -9px; width: 18px; height: 18px; background: #c9962b; border-width: 3px; }
+.map-mark.goal span { background: #c9962b; color: #fff; z-index: 2; }
+.map-mark.goal em { font-style: normal; margin-right: 6px; padding-right: 6px; border-right: 1px solid rgba(255,255,255,.6); }
 .map-mark.edge-r span { left: auto; right: -10px; transform: none; }
 .map-mark.edge-l span { left: -10px; transform: none; }
 /* 「いまここ」の札は印の下に出す（店先に立つと、修理店の札と重なるため） */

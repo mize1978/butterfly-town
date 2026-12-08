@@ -1,7 +1,7 @@
 // 全体図（地図）に出す場所。迷ったときに街全体で位置を確かめるための印で、部品の場所は探す楽しみとして出さない。
 // 位置は街の座標（街全体の絵「蝶の町、工事中の新道」の画素）
 import type { Point, Town } from "../core/world";
-import { BENCH, SHOP } from "./errand";
+import { BENCH, PART_IDS, SHOP, type Repair } from "./errand";
 
 export type Landmark = { name: string; at: Point };
 
@@ -16,4 +16,29 @@ export const LANDMARKS: readonly Landmark[] = [
 // 街の座標を、全体図の上の位置（左上からの割合 %）に変える
 export function mapPoint(town: Town, p: Point): { left: number; top: number } {
   return { left: (p.x / town.size.width) * 100, top: (p.y / town.size.height) * 100 };
+}
+
+// 依頼の進み具合から決める「次の行き先」。開始直後に修理屋の場所が分かるよう、案内文と全体図の印（次はここ）に使う。
+// 部品そのものの場所は出さない（探す楽しみ）。部品を集める間は、部品がある商店のあたりを指す
+export function nextStop(r: Repair): Landmark | null {
+  const name = !r.accepted ? "スクーター修理" : r.done ? null : r.collected.length === PART_IDS.length ? "作業台" : "商店（パン屋・花屋・雑貨屋）";
+  return name ? LANDMARKS.find((l) => l.name === name) ?? null : null;
+}
+
+// from から見た to の方向（画面の向き。上＝奥）。8方向
+const WORDS = ["右", "右下", "下", "左下", "左", "左上", "上", "右上"] as const;
+export function directionWord(from: Point, to: Point): string {
+  const i = Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4));
+  return WORDS[(i + 8) % 8];
+}
+
+// 案内文（何も選んでいない・近くに話せる相手がいないときに出す）。次の行き先の話せる距離（150）に入ったら出さない。
+// 400 以内なら「すぐそばの」、それより遠ければ「いまいる場所の」と方向を添える
+const REACH = 150, CLOSE = 400;
+export function stopHint(here: Point, r: Repair): string | null {
+  const stop = nextStop(r);
+  if (!stop) return null;
+  const d = Math.hypot(stop.at.x - here.x, stop.at.y - here.y);
+  if (d <= REACH) return null;
+  return `次は${stop.name}：${d <= CLOSE ? "すぐそばの" : "いまいる場所の"}${directionWord(here, stop.at)}です。「地図」で場所を確かめられます。`;
 }

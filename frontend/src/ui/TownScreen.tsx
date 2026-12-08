@@ -25,6 +25,7 @@ import { SAMPLE_RESIDENT } from "../game/sample-resident";
 import { Frame } from "./Frame";
 import { GameView } from "./GameView";
 import { TownMap } from "./TownMap";
+import { nextStop, stopHint } from "../game/landmarks";
 import { TownMenu } from "./TownMenu";
 import { PHONE_QUERY } from "../game/view-size";
 import { InterventionPanel } from "./InterventionPanel";
@@ -98,6 +99,15 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const phone = usePhone();
   const [hintSeen] = useState(walkHintSeen);
   useEffect(() => { if (walked) saveWalkHintSeen(); }, [walked]);
+  // 次の行き先の方向の案内に使う、人物の位置（歩いている間も 0.5 秒ごとに読み直す。50 ごとに丸めて、同じなら描き直さない）
+  const [here, setHere] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    const read = () => { const p = session.sim.pos, q = { x: Math.round(p.x / 50) * 50, y: Math.round(p.y / 50) * 50 }; setHere((o) => (o && o.x === q.x && o.y === q.y ? o : q)); };
+    read();
+    const id = window.setInterval(read, 500);
+    return () => window.clearInterval(id);
+  }, [session]);
 
   // スマホ：街の絵に重ねた情報欄の下端を Session に伝え、名札をその下に収める（#70）。札の段数が変われば測り直す
   const topBar = useRef<HTMLDivElement>(null);
@@ -188,6 +198,8 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
     session.releaseButterfly(butterflyTarget(event, load.town, session.residents), window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   };
   const badge = errandBadge(repair);
+  const goal = nextStop(repair); // 地図の「次はここ」
+  const goalHint = here ? stopHint(here, repair) : null; // 「次はスクーター修理：すぐそばの左上です。…」
   const reply = shopReply(repair);
   const partOpen = overlay ? partOfSpot(overlay as SpotId) : null;
   const talking = overlay && isResidentSpot(overlay as SpotId) ? session?.residentOf(overlay as ResidentSpotId) ?? null : null;
@@ -262,7 +274,11 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                 {playthrough && <span className="badge town-status">{statusLabel(playthrough)}</span>}
                 {placed?.away.map((r) => <span key={r.key} className="badge resident-away">{awayLine(r)}</span>)}
                 <span className="badge">ゲスト・位置と修理は保存なし</span>
-                <span className="badge errand-badge" aria-live="polite">{badge}</span>
+                {goal ? (
+                  // 依頼の札は、押すと地図を開いて次の行き先（次はここ）を見せる
+                  <button type="button" className="badge errand-badge" aria-live="polite" aria-haspopup="dialog" aria-controls="town-map"
+                    title="地図で場所を見る" disabled={overlay !== null} onClick={() => setOverlay("map")}>{badge}<span className="errand-map">地図で見る</span></button>
+                ) : <span className="badge errand-badge" aria-live="polite">{badge}</span>}
               </div>
               {playthrough && (
                 <div className="slot-bar">
@@ -302,7 +318,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                 // 近くにいる間は「タップすると話せます」と添える。移動の説明は初回だけ
                 <div className="town-actions">
                   <p className="hint" id="talk-hint" aria-live="polite">
-                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${tapToDo(near)}。` : !walked && !hintSeen ? "行きたい場所をタップすると歩きます。長押しで歩き続けます。" : ""}
+                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${tapToDo(near)}。` : !walked && !hintSeen ? `行きたい場所をタップすると歩きます。長押しで歩き続けます。${goalHint ?? ""}` : goalHint ?? ""}
                   </p>
                 </div>
               ) : (
@@ -311,13 +327,13 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                     {verb(near)} →
                   </button>
                   <p className="hint" id="talk-hint">
-                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${canDo(near)}。` : "住民やスクーター修理に近づくと話せます。"}
+                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${canDo(near)}。` : goalHint ?? "住民やスクーター修理に近づくと話せます。"}
                     行きたい場所をクリックすると歩きます（長押しで歩き続けます）。
                   </p>
                 </div>
               )}
             </div>
-            {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} onClose={() => close(mapButton)} />}
+            {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
             {talking && (
               // 住民との会話（#32）：決まった話題から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。

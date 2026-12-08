@@ -8,7 +8,8 @@ import { backgroundUrl } from "../game/art";
 import { LANDMARKS, mapPoint } from "../game/landmarks";
 import { dialogKeys } from "./dialog";
 
-export function TownMap({ town, here, onClose }: { town: Town; here: Point; onClose: () => void }) {
+// goal：依頼の進み具合から決めた次の行き先（landmarks.ts の nextStop）。その印に「次はここ」を添えて目立たせる
+export function TownMap({ town, here, goal = null, onClose }: { town: Town; here: Point; goal?: string | null; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { panel.current?.querySelector<HTMLElement>("button")?.focus(); }, []);
   // M キー・Esc で閉じる。フォーカスが地図の外（帯のボタンなど）にあっても閉じられるよう、ページ全体で受ける
@@ -38,7 +39,9 @@ export function TownMap({ town, here, onClose }: { town: Town; here: Point; onCl
           <img src={backgroundUrl(town.background)} alt="" draggable={false} />
           <ul className="map-marks" aria-label="主な場所">
             {LANDMARKS.map((l) => (
-              <li key={l.name} className={`map-mark${side(l.at)}`} style={at(l.at)}><span>{l.name}</span></li>
+              <li key={l.name} className={`map-mark${side(l.at)}${l.name === goal ? " goal" : ""}`} style={at(l.at)}>
+                <span>{l.name === goal ? <><em>次はここ</em>{l.name}</> : l.name}</span>
+              </li>
             ))}
             <li className={`map-mark here${side(here)}`} style={at(here)} aria-current="location"><span>いまここ</span></li>
           </ul>

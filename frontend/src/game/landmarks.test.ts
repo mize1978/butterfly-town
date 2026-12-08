@@ -45,18 +45,18 @@ describe("次の行き先（nextStop）と、その方向（directionWord）", (
     expect(nextStop({ ...all, done: true })).toBeNull();
   });
 
-  it("方向は画面の向き（上＝奥）で8方向。近いときは「すぐそば」", () => {
+  it("方向は画面の向き（上＝奥）で8方向", () => {
     const o = { x: 1000, y: 1000 };
     expect(directionWord(o, { x: 1000, y: 500 })).toBe("上");
     expect(directionWord(o, { x: 500, y: 500 })).toBe("左上");
     expect(directionWord(o, { x: 1500, y: 1000 })).toBe("右");
     expect(directionWord(o, { x: 1000, y: 1600 })).toBe("下");
-    expect(directionWord(o, { x: 1050, y: 1040 })).toBe("すぐそば");
   });
 
   it("出発地点から見て、修理屋は左上にある（開始直後の案内）", () => {
     expect(directionWord(TOWN.spawn, SHOP.pos)).toBe("左上");
-    expect(stopHint(TOWN.spawn, START)).toBe("次はスクーター修理：いまいる場所の左上です。「地図」で場所を確かめられます。");
+    expect(stopHint(TOWN.spawn, START)).toBe("次はスクーター修理：すぐそばの左上です。「地図」で場所を確かめられます。");
+    expect(stopHint({ x: 1450, y: 2000 }, START)).toBe("次はスクーター修理：いまいる場所の上です。「地図」で場所を確かめられます。");
   });
 
   it("話せる距離まで近づいたら、方向の案内は出さない", () => {
