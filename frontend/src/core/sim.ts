@@ -2,15 +2,18 @@
 import { restDistance } from "./appearance";
 import { classify, type Dir } from "./direction";
 import { WALK, type Tuning } from "./motion";
-import { DEAD_ZONE, MAX_DT, moveAlong, type Point, type Town } from "./world";
+import { DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, type Point, type Town } from "./world";
 
 const ARRIVE = 0.5; // goTo の目的地に着いたとみなす、止まる線からのゆとり
+const STALL = 0.5; // goTo で、目的地へ近づけないまま動き続けてよい秒数
 
 export class Sim {
   pos: Point;
   facing: 1 | -1 = 1;
   target: Point | null = null; // マウスを押している間（または goTo で目的地へ向かう間）だけ値を持つ
   private going = false; // goTo の目的地へ向かっている（着いたら・進めなくなったら止まる）
+  private closest = Infinity; // goTo で、これまでで最も目的地に近づいた距離
+  private stalled = 0; // goTo で、目的地へ近づけていない秒数（縁に沿って行き来しているだけなら止める）
   moving = false;
   blocked = false;
   speed = 0;
@@ -25,8 +28,9 @@ export class Sim {
   }
 
   press(p: Point) { this.target = p; this.going = false; }
-  // 目的地を決めて歩く（離しても止まらない）。着く・壁で進めなくなる・別の入力で終わる
-  goTo(p: Point) { this.target = p; this.going = true; }
+  // 目的地を決めて歩く（離しても止まらない）。着く・壁で進めなくなる・別の入力で終わる。
+  // 歩ける範囲の外を選んだときは、その近くの歩ける地点を目的地にする（近くに無ければ、選んだ地点の方へ壁まで進む）
+  goTo(p: Point) { this.target = nearestAllowed(this.town, p) ?? p; this.going = true; this.closest = Infinity; this.stalled = 0; }
   // 入力を離す。離した後も減速しながら少し進んでから止まる
   release() { this.target = null; this.going = false; }
   // 止まったまま、p の方へ向き直る（会話を始めたとき相手の方を向く）。歩いていても向きだけ変える
@@ -59,15 +63,57 @@ export class Sim {
     if (want > this.speed) this.speed = t.accel > 0 ? Math.min(want, this.speed + (max / t.accel) * dt) : want;
     else this.speed = t.decel > 0 ? Math.max(want, this.speed - (max / t.decel) * dt) : want;
     const dist = Math.min(this.speed * dt, room);
-    const next = dist > 0 ? moveAlong(this.town, this.pos, this.dir.x, this.dir.y, dist) : { ...this.pos, moved: 0, blocked: false };
+    const next = dist > 0 ? this.slide(dist) : { ...this.pos, moved: 0, blocked: false };
     this.blocked = next.blocked;
     if (this.going && next.blocked && next.moved < 0.01) { this.target = null; this.going = false; } // 目的地へ進めなくなったら止まる
     this.pos = { x: next.x, y: next.y };
+    // 目的地へ向かう間、縁に沿って動いてはいても 0.5 秒近づけていなければ止まる（壁の向こうを選んだとき、縁を行き来し続けない）
+    if (this.going && this.target) {
+      const d = Math.hypot(this.target.x - this.pos.x, this.target.y - this.pos.y);
+      if (d < this.closest - 1) { this.closest = d; this.stalled = 0; }
+      else if ((this.stalled += dt) > STALL) { this.target = null; this.going = false; }
+    }
     this.moving = next.moved > 0.01;
     this.stillFor = this.moving ? 0 : this.stillFor + dt;
     if (this.moving) this.heading = classify(this.dir.x, this.dir.y, this.heading);
     this.speedRatio = this.moving ? Math.min(1, this.speed / max) : 0;
     // 歩行コマは動いた分だけ進め、止まったら次の接地コマに合わせる（歩き出しはそのコマから続く）
     this.gaitDistance = this.moving ? this.gaitDistance + next.moved : restDistance(this.gaitDistance, t.frameDist);
+  }
+
+  // 進む向きへ dist だけ進む。壁に当たったら、残りの距離を進む向きの横・縦の成分（大きい方から）に沿って進み、
+  // それでも進めなければ、進む向きを少しずつ傾けて縁に沿う向きを探す。
+  // 狭い通りの継ぎ目や斜めの縁に当たっても止まらずに縁に沿って進むため（どの向きにも進めなければ止まる）
+  private slide(dist: number) {
+    const { x: ux, y: uy } = this.dir;
+    const first = moveAlong(this.town, this.pos, ux, uy, dist);
+    const left = dist - first.moved;
+    if (!first.blocked || left < 0.01) return first;
+    const axes: [number, number][] = Math.abs(ux) >= Math.abs(uy) ? [[Math.sign(ux), 0], [0, Math.sign(uy)]] : [[0, Math.sign(uy)], [Math.sign(ux), 0]];
+    for (const [ax, ay] of axes) {
+      if (!ax && !ay) continue; // 真上・真横に進むときの、成分が0の向き
+      if (Math.abs(ax ? ux : uy) < 0.05) continue; // ほとんど進まない向きには沿わない
+      const s = moveAlong(this.town, first, ax, ay, left);
+      if (s.moved > 0.01) return { x: s.x, y: s.y, moved: first.moved + s.moved, blocked: true };
+    }
+    // 縦にも横にも進めない（斜めの縁に、ほぼ沿う向きで当たった）ときは、進む向きを少しずつ傾けて縁に沿う向きを探す（傾きの小さい方から）。
+    // 左右どちらにも傾けられるときは、目的地の方へ（進む向きの成分が）多く近づく方を選ぶ
+    for (const deg of [20, 40, 60, 80]) {
+      let best: { s: ReturnType<typeof moveAlong>; gain: number } | null = null;
+      for (const sgn of [1, -1]) {
+        const a = (sgn * deg * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+        const s = moveAlong(this.town, first, ux * c - uy * sn, ux * sn + uy * c, left);
+        const gain = (s.x - first.x) * ux + (s.y - first.y) * uy;
+        if (s.moved > 0.01 && gain > 0 && (!best || gain > best.gain)) best = { s, gain };
+      }
+      if (best) return { x: best.s.x, y: best.s.y, moved: first.moved + best.s.moved, blocked: true };
+    }
+    // それでも進めないときは、目的地がわずかにずれている側の縦（横）へ寄る（細い通りの角で、目的地がほぼ真横・真上のとき）
+    for (const [ax, ay] of axes) {
+      if (!ax && !ay) continue;
+      const s = moveAlong(this.town, first, ax, ay, left);
+      if (s.moved > 0.01) return { x: s.x, y: s.y, moved: first.moved + s.moved, blocked: true };
+    }
+    return first;
   }
 }

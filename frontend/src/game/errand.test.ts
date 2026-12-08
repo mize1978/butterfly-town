@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
+import { LOOP, TO_ALLEY, walkVia } from "../test/loop";
 import { allowed } from "../core/world";
 import {
-  accept, canAskAboutParts, collect, errandBadge, finish, missingParts, partHint, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
+  accept, BENCH, canAskAboutParts, collect, errandBadge, finish, missingParts, partHint, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
   type Outcome, type PartId, type Repair
 } from "./errand";
 import { SAMPLE_RESIDENT, TALK_RANGE } from "./sample-resident";
@@ -13,11 +14,9 @@ const ONE = { key: "a", name: "住民a", pos: SAMPLE_RESIDENT.pos }; // 住民1�
 const run = (s: Session, sec: number, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) s.tick(dt); };
 // 押し続けて歩き、離して止まる
 const walkTo = (s: Session, p: { x: number; y: number }, sec = 5) => { s.press(p); run(s, sec); s.release(); run(s, 0.3); };
-const atShop = { x: 620, y: 530 }; // スクーター修理の店先の前（歩ける所）
-// 部品のすぐそば（歩ける所）
-const near: Record<PartId, { x: number; y: number }> = {
-  wheel: { x: 1050, y: 845 }, belt: { x: 770, y: 665 }, battery: { x: 900, y: 490 }, cover: { x: 1280, y: 515 }
-};
+const atShop = { x: 1480, y: 1260 }; // スクーター修理の店先の前（歩ける所）
+// 部品のすぐそば（歩ける所。裏道の、部品の少し東）
+const near = (id: PartId) => ({ x: PARTS[id].pos.x + 30, y: PARTS[id].pos.y });
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // 操作をつなげる（途中で失敗したらテストを止める）
@@ -35,19 +34,19 @@ describe("スクーター修理と部品の置き場所", () => {
     expect(allowed(TOWN, atShop.x, atShop.y)).toBe(true);
     expect(dist(atShop, SHOP.pos)).toBeLessThan(SHOP.range!);
     for (const id of PART_IDS) {
-      expect(allowed(TOWN, near[id].x, near[id].y), id).toBe(true);
-      expect(dist(near[id], PARTS[id].pos), id).toBeLessThan(TALK_RANGE);
+      expect(allowed(TOWN, near(id).x, near(id).y), id).toBe(true);
+      expect(dist(near(id), PARTS[id].pos), id).toBeLessThan(TALK_RANGE);
     }
   });
 
   it("出現位置からはどれも届かず、部品どうし・住民・店とは離れている（取り違えない）", () => {
-    const all = [SAMPLE_RESIDENT.pos, SHOP.pos, ...PART_IDS.map((id) => PARTS[id].pos)];
+    const all = [SAMPLE_RESIDENT.pos, SHOP.pos, BENCH.pos, ...PART_IDS.map((id) => PARTS[id].pos)];
     for (const p of all) expect(dist(p, TOWN.spawn)).toBeGreaterThan(TALK_RANGE);
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(dist(all[i], all[j])).toBeGreaterThan(150);
   });
 
   it("スクーター修理は店先の右端の前に立っても話せる（店先が横に広いので、話せる距離は 150）", () => {
-    const rightEnd = { x: 708, y: 562 }; // スマホで店先の右端の前に立った位置（実測）
+    const rightEnd = { x: 1590, y: 1240 }; // 店先の右寄りの前（スクーターの右）
     expect(allowed(TOWN, rightEnd.x, rightEnd.y)).toBe(true);
     expect(dist(rightEnd, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
     expect(partSpot("wheel").range).toBeUndefined(); // 部品は住民と同じ 120
@@ -73,7 +72,8 @@ describe("依頼と部品集め", () => {
   it("スクーター修理の返答は、受ける前・集め途中・4つそろった・修理後で変わる", () => {
     expect(shopReply(START).action?.kind).toBe("accept");
     const part = chain(START, accept, (x) => collect(x, "wheel"));
-    expect(shopReply(part).action?.kind).toBe("bench"); // 集めた分から組み立ててもよい
+    expect(shopReply(part).action).toBeUndefined(); // 作業台は店の裏。店先からは開かない
+    expect(shopReply(part).lines.map((l) => l.text).join()).toContain("店の左の作業台");
     expect(shopReply(part).lines.map((l) => l.text).join()).toContain("駆動ベルト・バッテリー・サイドカバー");
     expect(shopReply(allCollected()).lines[0].text).toContain("4つそろった");
     const done = chain(solve(allCollected()), finish);
@@ -130,28 +130,27 @@ describe("作業台：部品を合う場所にはめる", () => {
 });
 
 describe("街の中で依頼を進める", () => {
-  it("店で受け、4つの部品まで歩いて拾い、店へ戻って作業台で直せる", () => {
+  it("店先で受け、商店の裏の裏道で4つの部品を拾い、店の左の作業台で直せる", () => {
     const s = new Session(TOWN, [ONE]);
     expect(s.nearSpot).toBeNull();
-    expect(s.spots().map((p) => p.id)).toEqual(["resident-a", "shop"]);
+    expect(s.spots().map((p) => p.id)).toEqual(["resident-a", "shop", "bench"]);
 
     walkTo(s, atShop);
     expect(s.nearSpot).toBe("shop");
     expect(s.act(accept).ok).toBe(true);
-    expect(s.spots()).toHaveLength(6);
+    expect(s.spots()).toHaveLength(7);
 
-    for (const id of PART_IDS) {
-      walkTo(s, TOWN.spawn);
-      walkTo(s, near[id]);
+    expect(walkVia(s, TO_ALLEY)).toBeNull();
+    for (const id of [...PART_IDS].sort((a, b) => PARTS[b].pos.x - PARTS[a].pos.x)) {
+      expect(walkVia(s, [near(id)]), id).toBeNull();
       expect(s.nearSpot, id).toBe(partSpotId(id));
       expect(s.act((r) => collect(r, id)).ok).toBe(true);
       expect(s.nearSpot).toBeNull(); // 拾った部品は街から消える
     }
-    expect(s.spots().map((p) => p.id)).toEqual(["resident-a", "shop"]);
+    expect(s.spots().map((p) => p.id)).toEqual(["resident-a", "shop", "bench"]);
 
-    walkTo(s, TOWN.spawn);
-    walkTo(s, atShop);
-    expect(s.nearSpot).toBe("shop");
+    expect(walkVia(s, [LOOP.alleyWest, LOOP.westLane, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench])).toBeNull(); // 裏道の西から下りて、左の大通りから作業場へ
+    expect(s.nearSpot).toBe("bench");
     expect(s.act((r) => ({ ok: true, next: solve(r), message: "" })).ok).toBe(true);
     expect(s.act(finish).ok).toBe(true);
     expect(s.repair.done).toBe(true);
@@ -185,7 +184,7 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     const s = new Session(TOWN, [ONE]);
     walkTo(s, atShop);
     const ids = opened(s), at = { ...s.sim.pos };
-    const tag = { x: 520, y: 160, w: 120, h: 27 };
+    const tag = { x: 1265, y: 768, w: 120, h: 27 };
     expect(s.tapSpot({ x: tag.x + 2, y: tag.y + 10 }, { shop: tag })).toBe(true);
     expect(s.tapSpot(onShop)).toBe(true);
     run(s, 0.5);
@@ -195,8 +194,7 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     expect(s.selectedSpot).toBeNull();
 
     s.act(accept);
-    walkTo(s, TOWN.spawn);
-    walkTo(s, near.wheel);
+    expect(walkVia(s, [...TO_ALLEY, near("wheel")])).toBeNull();
     expect(s.tapSpot(onPart("wheel"))).toBe(true);
     expect(ids).toEqual(["shop", "shop", "part-wheel"]);
 
@@ -207,10 +205,10 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
   });
 
   it("店先の住民の方が近くても、店の話せる距離にいれば、店をタップすると店の画面を開く", () => {
-    // 住民が店の立ち位置（festival-street.json の shop の1人目）にいるとき、店先の右寄りに立つと住民の方が近い（実機 390px で再現）
-    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    // 住民が店先のすぐ右にいるとき、店先の右寄りに立つと住民の方が近い（実機 390px で再現。一周できる街の座標に置き直した）
+    const C = { key: "c", name: "住民c", pos: { x: 1640, y: 1230 } };
     const s = new Session(TOWN, [C]), ids = opened(s);
-    const between = { x: 700, y: 545 };
+    const between = { x: 1560, y: 1230 };
     expect(allowed(TOWN, between.x, between.y)).toBe(true);
     walkTo(s, between);
     expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
@@ -239,9 +237,9 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
 
   it("店先の住民の方が近くても、遠くから店をタップして着いたら、話す相手は店（案内・名札の強調も店）", () => {
     // 390px：店をタップして着いても「住民cをタップすると話せます」と出て、店と話せることが分からなかった
-    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    const C = { key: "c", name: "住民c", pos: { x: 1640, y: 1230 } };
     const s = new Session(TOWN, [C]);
-    walkTo(s, { x: 760, y: 600 });
+    walkTo(s, { x: 1660, y: 1300 });
     expect(s.nearSpot).toBe("resident-c");
     s.tapSpot(onShop);
     run(s, 6);
@@ -299,7 +297,7 @@ describe("情報欄の依頼の札（#66）", () => {
     expect(errandBadge(accepted)).toBe("依頼：部品 0/4");
     expect(errandBadge(chain(accepted, (r) => collect(r, "wheel")))).toBe("依頼：部品 1/4");
     const all = allCollected();
-    expect(errandBadge(all)).toBe("依頼：部品 4/4・作業台へ");
+    expect(errandBadge(all)).toBe("依頼：部品 4/4・店の左の作業台へ");
     expect(errandBadge(finish(solve(all)).next)).toBe("依頼：スクーター修理完了");
   });
 });

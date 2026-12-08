@@ -69,7 +69,8 @@ describe("徒歩の移動", () => {
 
 describe("目的地を決めて歩く（goTo：タップした場所まで歩く）", () => {
   it("離さなくても目的地まで歩き、着いたら止まって目的地を消す", () => {
-    const s = new Sim(TOWN), to = { x: TOWN.spawn.x + 200, y: TOWN.spawn.y };
+    const s = new Sim(TOWN), to = { x: TOWN.spawn.x - 150, y: TOWN.spawn.y }; // 立てる地点（右へ +150 は広場の右の植え込みの外）
+    expect(allowed(TOWN, to.x, to.y)).toBe(true);
     s.goTo(to);
     run(s, 3);
     expect(Math.hypot(s.pos.x - to.x, s.pos.y - to.y)).toBeLessThan(DEAD_ZONE + 1);
@@ -90,6 +91,37 @@ describe("目的地を決めて歩く（goTo：タップした場所まで歩く
     run(s, 8);
     expect(s.target).toBeNull();
     expect(s.moving).toBe(false);
+  });
+  it("通りの継ぎ目に立って、斜め先の別の通りをタップしても、引っかからずに縁に沿って進む（ブラウザで、継ぎ目で斜めにタップすると一歩も動かなかった）", () => {
+    const s = new Sim(TOWN);
+    s.pos = { x: 1090, y: 560 }; // 西の下り道（裏道から商店の通りへ下りる道）の下の端。左下の商店の通りの西へは、まっすぐには進めない
+    expect(allowed(TOWN, s.pos.x, s.pos.y)).toBe(true);
+    s.goTo({ x: 760, y: 600 }); // 商店の通りの西（カフェの前）
+    run(s, 6);
+    expect(Math.hypot(s.pos.x - 760, s.pos.y - 600)).toBeLessThan(DEAD_ZONE + 1);
+  });
+  it("斜めの縁に向かって歩いても、縁に沿って目的地まで進む（店先から作業台をタップすると、店の左下の花壇の斜めの縁で止まった）", () => {
+    const s = new Sim(TOWN);
+    s.pos = { x: 1469, y: 1262 }; // 店先の前
+    s.goTo({ x: 730, y: 1040 }); // 作業台の前（まっすぐ進むと、花壇の斜めの縁に沿う向き）
+    run(s, 10);
+    expect(Math.hypot(s.pos.x - 730, s.pos.y - 1040)).toBeLessThan(DEAD_ZONE + 1);
+  });
+  it("細い通りの角で、目的地がほぼ真横でも、少しずれた向きへ寄ってから曲がる（下り道の下の端から商店の通りの西をタップすると、角で止まった）", () => {
+    const s = new Sim(TOWN);
+    s.pos = { x: 1006, y: 591 }; // 西の下り道の下の端（商店の通りより少し上）。真横（左）へは、足元の円が角に当たって進めない
+    expect(allowed(TOWN, s.pos.x, s.pos.y)).toBe(true);
+    s.goTo({ x: 760, y: 600 });
+    run(s, 6);
+    expect(Math.hypot(s.pos.x - 760, s.pos.y - 600)).toBeLessThan(DEAD_ZONE + 1);
+  });
+  it("押し続けても、斜めに壁へ当たったら壁に沿って進む（指の方へ少しでも近づける間は止まらない）", () => {
+    const s = new Sim(TOWN);
+    s.pos = { x: 1700, y: 157 }; // 裏道（商店の裏・上下の幅 40）
+    s.press({ x: 1200, y: 40 }); // 左上の木の方（裏道の外）を押し続ける
+    run(s, 2);
+    expect(s.pos.x).toBeLessThan(1500);
+    expect(allowed(TOWN, s.pos.x, s.pos.y)).toBe(true);
   });
   it("途中で別の場所を押すと、そちらへ行き先が変わる", () => {
     const s = new Sim(TOWN), a = { x: TOWN.spawn.x + 200, y: TOWN.spawn.y }, b = { x: TOWN.spawn.x - 200, y: TOWN.spawn.y };
@@ -123,5 +155,21 @@ describe("相手の方を向く（faceToward：会話を始めたとき）", () 
     expect(s.facing).toBe(1);
     expect(s.pos).toEqual(at);
     expect(s.moving).toBe(false);
+  });
+});
+
+describe("歩ける範囲の外をタップしたとき", () => {
+  it("近く（200px 以内）に立てる地点があれば、そこを目的地にする", () => {
+    const s = new Sim(TOWN), tap = { x: 1500, y: 1180 }; // 店先の床の縁（範囲のすぐ外）
+    expect(allowed(TOWN, tap.x, tap.y)).toBe(false);
+    s.goTo(tap);
+    expect(s.target).not.toBeNull();
+    expect(allowed(TOWN, s.target!.x, s.target!.y)).toBe(true);
+    expect(Math.hypot(s.target!.x - tap.x, s.target!.y - tap.y)).toBeLessThan(20);
+  });
+  it("近くに立てる地点が無ければ、タップした地点をそのまま目的地にする（壁まで進んで止まる）", () => {
+    const s = new Sim(TOWN), tap = { x: 2900, y: 1300 }; // 右の家並みの奥（いちばん近い石畳まで 400 以上）
+    s.goTo(tap);
+    expect(s.target).toEqual(tap);
   });
 });

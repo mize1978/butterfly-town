@@ -1,5 +1,5 @@
 // S05 街・徒歩。街の地図を Rails API から受け取り、Phaser で描く。
-// 街の上に重ねる画面はメニュー・住民との会話（S06・固定サンプル）・スクーター修理（S09・固定の返答）・部品の発見（S10）・
+// 街の上に重ねる画面はメニュー・地図（全体図）・住民との会話（S06・固定サンプル）・スクーター修理（S09・固定の返答）・部品の発見（S10）・
 // 作業台（S11 修理パズル）で、同時には開かない（どれか1つの状態として持つ）。依頼と修理の進み具合は Session が持ち、保存しない。
 // 開いている間は街を止め（人物はその場で止まり、押しても歩かない）、閉じたら同じ位置・同じカメラから続ける。
 // 描画（Phaser）と街の状態（Session）は、重ねる画面の開閉で作り直さない
@@ -13,7 +13,7 @@ import { InterventionRequestId } from "../game/intervention";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
-import { accept, canAskAboutParts, collect, errandBadge, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import { awayLine, placeResidents, talkTitle } from "../game/residents";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
@@ -24,6 +24,7 @@ import { ConversationView, type Topic } from "./ConversationView";
 import { SAMPLE_RESIDENT } from "../game/sample-resident";
 import { Frame } from "./Frame";
 import { GameView } from "./GameView";
+import { TownMap } from "./TownMap";
 import { TownMenu } from "./TownMenu";
 import { PHONE_QUERY } from "../game/view-size";
 import { InterventionPanel } from "./InterventionPanel";
@@ -35,11 +36,12 @@ type SlotView = { sending: boolean; error: string | null; note: string | null; l
 const SLOT_IDLE: SlotView = { sending: false, error: null, note: null, last: null };
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; town: Town };
-// 住民との会話は、話している住民の id（resident-a など）で持つ
-type Overlay = null | "menu" | "shop" | "bench" | "budget" | PartSpotId | ResidentSpotId;
-const opens = (id: SpotId): Overlay => id;
+// 住民との会話は、話している住民の id（resident-a など）で持つ。
+// bench：作業台（修理パズル）、bench-note：作業台を使えないときの短い案内（依頼を受ける前・直した後）
+type Overlay = null | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget" | PartSpotId | ResidentSpotId;
+const opens = (id: SpotId, r: Repair): Overlay => (id === "bench" ? (canUseBench(r) ? "bench" : "bench-note") : id);
 const FAR_NOTE_MS = 2500; // 遠くをタップしたときの案内を出しておく時間
-const FRAME_LABEL: Record<"menu" | "shop" | "bench" | "budget", string> = { menu: "街・徒歩", shop: "スクーター修理・依頼", bench: "作業台・修理", budget: "中断" };
+const FRAME_LABEL: Record<"menu" | "map" | "shop" | "bench" | "bench-note" | "budget", string> = { menu: "街・徒歩", map: "地図", shop: "スクーター修理・依頼", bench: "作業台・修理", "bench-note": "作業台", budget: "中断" };
 const frameLabel = (o: Exclude<Overlay, null>) =>
   (isResidentSpot(o as SpotId) ? "住民との会話" : partOfSpot(o as SpotId) ? "部品の発見" : FRAME_LABEL[o as keyof typeof FRAME_LABEL]);
 
@@ -68,6 +70,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const [attempt, setAttempt] = useState(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const mapButton = useRef<HTMLButtonElement>(null);
   const talkButton = useRef<HTMLButtonElement>(null);
   const advancer = useMemo(() => new SlotAdvancer(), []);
   const talkIds = useMemo(() => new InterventionRequestId(), []); // 住民との会話の送信番号（#32）
@@ -123,7 +126,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   // スマホ：近くの住民・スクーター修理・部品をタップすると、その会話・発見の画面をすぐ開く（確定の操作は開いた画面の中）
   useEffect(() => {
     if (!session) return;
-    session.onOpen = (id) => setOverlay((o) => o ?? opens(id));
+    session.onOpen = (id) => setOverlay((o) => o ?? opens(id, session.repair));
     return () => { session.onOpen = null; };
   }, [session]);
 
@@ -134,24 +137,28 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
     return () => clearTimeout(t);
   }, [session, selected]);
 
-  // 「M」キーでもメニューを開ける（何も重ねていないときだけ）
+  // PC：「M」キーで地図（全体図）を開く（何も重ねていないときだけ）。地図を閉じるのも M キー（TownMap の中で受ける）
   useEffect(() => {
     if (!session || overlay) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "m" && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); setOverlay("menu"); }
+      if (e.key.toLowerCase() === "m" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) { e.preventDefault(); setOverlay("map"); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [session, overlay]);
 
   // 近くの場所の名前と、できること（部品は「調べる」、住民とスクーター修理は「話す」）
-  const nameOf = (id: SpotId) => { const p = partOfSpot(id); return p ? PARTS[p].name : id === "shop" ? SHOP.name : isResidentSpot(id) ? session?.residentOf(id)?.name ?? "" : ""; };
-  const isPart = (id: SpotId | null) => !!id && !!partOfSpot(id);
-  const verb = (id: SpotId | null) => (isPart(id) ? "調べる" : "話す");
-  const canDo = (id: SpotId) => `${nameOf(id)}${isPart(id) ? "を調べられます" : "と話せます"}`;
-  const approach = (id: SpotId) => `${nameOf(id)}に近づくと${isPart(id) ? "調べられます" : "話せます"}`;
-  const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${isPart(id) ? "調べられます" : "話せます"}`;
-  const open = () => near && setOverlay((o) => o ?? opens(near));
+  const nameOf = (id: SpotId) => { const p = partOfSpot(id); return p ? PARTS[p].name : id === "shop" ? SHOP.name : id === "bench" ? BENCH.name : isResidentSpot(id) ? session?.residentOf(id)?.name ?? "" : ""; };
+  // 部品は「調べる」、作業台は「使う」、住民とスクーター修理は「話す」
+  const kind = (id: SpotId | null) => (!id ? "talk" : partOfSpot(id) ? "look" : id === "bench" ? "use" : "talk");
+  const VERB = { look: "調べる", use: "使う", talk: "話す" } as const;
+  const CAN = { look: "を調べられます", use: "を使えます", talk: "と話せます" } as const;
+  const ABLE = { look: "調べられます", use: "使えます", talk: "話せます" } as const;
+  const verb = (id: SpotId | null) => VERB[kind(id)];
+  const canDo = (id: SpotId) => `${nameOf(id)}${CAN[kind(id)]}`;
+  const approach = (id: SpotId) => `${nameOf(id)}に近づくと${ABLE[kind(id)]}`;
+  const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${ABLE[kind(id)]}`;
+  const open = () => near && setOverlay((o) => o ?? opens(near, repair));
   // 住民との会話の話題（#32）。返事は Rails に送って受け取る。通信に失敗して送り直すときは同じ送信番号を使う（二重に数えない）。
   // 「部品のこと」（#64）も Rails に送って同じ会話枠に数え、受け付けられたら画面の固定のヒントを出す
   const residentTopics = (key: string): Topic[] => {
@@ -220,13 +227,19 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
     }
   };
 
-  const menuToggle = session && (
+  // 帯の右端：地図（全体図）とメニュー。地図は会話などを開いている間は押せない
+  const menuToggle = session && (<>
+    <button type="button" ref={mapButton} className="btn menu-button map-button" aria-haspopup="dialog" aria-expanded={overlay === "map"}
+      aria-controls="town-map" aria-keyshortcuts="M" disabled={overlay !== null && overlay !== "map"}
+      onClick={() => (overlay === "map" ? close(mapButton) : setOverlay("map"))}>
+      地図
+    </button>
     <button type="button" ref={menuButton} className="btn menu-button" aria-haspopup="dialog" aria-expanded={overlay === "menu"}
       aria-controls="town-menu" disabled={overlay !== null && overlay !== "menu"}
       onClick={() => (overlay === "menu" ? close(menuButton) : setOverlay("menu"))}>
       メニュー
     </button>
-  );
+  </>);
 
   return (
     <Frame label={overlay ? frameLabel(overlay) : "街・徒歩"} actions={menuToggle} className="town-frame">
@@ -304,6 +317,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                 </div>
               )}
             </div>
+            {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} onClose={() => close(mapButton)} />}
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
             {talking && (
               // 住民との会話（#32）：決まった話題から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
@@ -315,13 +329,10 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             )}
             {overlay === "shop" && (
               // 返答は依頼の状態ごとに変わる。受けると、同じウィンドウで次の状態の返答を最初から出す（key で作り直す）。
-              // 「作業台を開く」で作業台へ切り替える
+              // 作業台は店の左の作業場にあるので、店先からは開かない（受けるだけ）
               <ConversationView key={replyKey(repair)} title={`${SHOP.name}との会話`} speaker={SHOP.name} badge="固定の返答・AI未接続"
                 lines={reply.lines}
-                action={reply.action && {
-                  label: reply.action.label,
-                  run: reply.action.kind === "accept" ? () => { session.act(accept); } : () => setOverlay("bench")
-                }}
+                action={reply.action && { label: reply.action.label, run: () => { session.act(accept); } }}
                 onClose={() => close(talkButton)} />
             )}
             {partOpen && (
@@ -346,6 +357,9 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                   <button type="button" className="btn" onClick={onExitToTitle}>トップへ戻る</button>
                 </div>
               </section>
+            )}
+            {overlay === "bench-note" && (
+              <ConversationView title={BENCH.name} speaker={BENCH.name} badge="試作・保存なし" lines={benchNote(repair)} onClose={() => close(talkButton)} />
             )}
             {overlay === "bench" && (BENCH_NEW
               ? <RepairBenchTouch session={session} onClose={() => close(talkButton)} />

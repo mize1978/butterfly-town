@@ -6,7 +6,7 @@ import { WALK } from "../core/motion";
 import { Sim } from "../core/sim";
 import { walkerActors, type Actor } from "../core/walker";
 import type { Point, Town } from "../core/world";
-import { isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
+import { BENCH, isResidentSpot, partSpot, partsInTown, residentSpotId, SHOP, type Outcome, type Repair, type ResidentSpotId, type Spot, type SpotId } from "./errand";
 import { ErrandState } from "./errand-state";
 import { inReach, Selection } from "./selection";
 import type { PlacedResident } from "./residents";
@@ -109,11 +109,11 @@ export class Session {
     this.updateNear();
   }
 
-  // 近づいて使える場所（いま街にあるもの）。住民は街の絵の上にいる間、スクーター修理はいつも、部品は依頼を受けて拾うまでの間だけ。
+  // 近づいて使える場所（いま街にあるもの）。住民は街の絵の上にいる間、スクーター修理の店先と店の左の作業台はいつも、部品は依頼を受けて拾うまでの間だけ。
   // 住民の当たり範囲は体の箱（hitsResident）なので、hit は使わない
   spots(): Spot[] {
     const rs: Spot[] = this.residentList.map((r) => ({ id: residentSpotId(r.key), name: r.name, pos: r.pos, hit: { x: 0, y: 0, w: 0, h: 0 } }));
-    return [...rs, SHOP, ...partsInTown(this.errand.repair).map(partSpot)];
+    return [...rs, SHOP, BENCH, ...partsInTown(this.errand.repair).map(partSpot)];
   }
 
   // 話せる（調べられる）距離にいる場所。変わったときだけ subscribe の相手に知らせる（React の useSyncExternalStore 用）
