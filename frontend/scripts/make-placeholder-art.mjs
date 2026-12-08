@@ -13,6 +13,7 @@ const OUT = process.argv[2];
 if (!OUT) { console.error("書き出し先を指定してください（例：public/art）"); process.exit(1); }
 const FORCE = process.argv.includes("--force");
 const anchors = JSON.parse(readFileSync(join(here, "../src/core/walk-anchors.json"), "utf8"));
+const residentArt = JSON.parse(readFileSync(join(here, "../src/core/resident-art.json"), "utf8"));
 const town = JSON.parse(readFileSync(join(here, "../../backend/config/towns/festival-street.json"), "utf8"));
 
 // ── 画像（RGBA）と塗り方。端は 4 点で調べて半透明にし、ぎざぎざを和らげる
@@ -123,8 +124,12 @@ for (const [key, reg] of Object.entries(anchors)) {
   }
   outputs.push([key, img]);
 }
-// 仮の住民（PhaserTown の RESIDENT_ART：足元 560,1524・背丈 1510）
-{ const img = image(1024, 1536); person(img, 560, 1524, 14, "s", null, MAN); outputs.push(["resident-a", img]); }
+// 仮の住民（a・b・c とも。大きさ・足元・背丈は src/core/resident-art.json と同じ）
+for (const r of Object.values(residentArt.residents)) {
+  const [W, H] = r.canvasSize, img = image(W, H);
+  person(img, r.footX, r.footY, r.footY - r.figureH + 1, "s", null, MAN);
+  outputs.push([r.file, img]);
+}
 // 街：歩ける石畳・手前の植栽・建物・修理屋（看板は SHOP_TAG のあたり）
 {
   const { width: W, height: H } = town.size, img = image(W, H, hex("#9fbf7c"));

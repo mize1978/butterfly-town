@@ -1,6 +1,7 @@
 // Phaser 4 で街と人物を描く。移動と衝突は Phaser の物理エンジンを使わず、共通の多角形判定（core/world.ts）で行う。
 import Phaser from "phaser";
 import { measuredRects, SPRITE_FILES, WALK_HEIGHT } from "../core/appearance";
+import { RESIDENT_ART_FILES, RESIDENT_SCALE, residentArt } from "../core/resident-art";
 import type { Point } from "../core/world";
 import type { Session, Tags } from "../game/session";
 import { isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
@@ -11,9 +12,7 @@ import { flightPose } from "../game/butterfly";
 
 const ART_BASE = "art/";
 
-// 住民の立ち絵（3人とも同じ仮の絵。名札で見分ける。キャラクター素材は別のタスク）。仮の住民（名前のない一般住民）の立ち絵。出どころ・確認結果は ~/outputs/butterfly-resident-placeholder-01/REPORT.md（候補2）。
-// 足元の中央と頭頂〜足裏の大きさは画像を測った値。主人公と同じ高さ（WALK_HEIGHT）で、足元を住民の位置に合わせて描く
-const RESIDENT_ART = { key: "resident-a", footX: 560, footY: 1524, figureH: 1510 } as const;
+// 住民の立ち絵は住民ごとに別（core/resident-art.ts）。足元を住民の位置に合わせて描く
 const LABEL_GAP = 12; // 頭頂と名札の間（論理座標）
 // 名札の下端の中央（論理座標）。スクーター修理は店の上に下がっている無地の木の看板に重ね、部品は印の少し上に出す
 const SHOP_TAG = { x: 577, y: 190 } as const;
@@ -53,7 +52,7 @@ class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
   init(data: SceneData) { this.hooks = data; this.session = data.session; }
 
-  private files() { return [this.session.town.background, ...SPRITE_FILES, RESIDENT_ART.key]; }
+  private files() { return [this.session.town.background, ...SPRITE_FILES, ...RESIDENT_ART_FILES]; }
 
   preload() {
     this.load.on("loaderror", (f: Phaser.Loader.File) => this.fail(`素材の読み込みに失敗：${f.key}.png`));
@@ -157,7 +156,7 @@ class TownScene extends Phaser.Scene {
         c.setPosition(r.pos.x, r.pos.y);
         this.tags.get(id)!.box.setPosition(at.x, at.y);
       } else {
-        this.residents.set(id, makeResident(this, r.pos));
+        this.residents.set(id, makeResident(this, r.pos, r.key));
         const tag = makeTag(this, at, r.name);
         this.tags.set(id, tag);
         if (this.created) this.styleTag(id, tag);
@@ -304,11 +303,12 @@ class TownScene extends Phaser.Scene {
 }
 
 // 住民。立ち絵1枚と足元の影。前後関係は足元の y で主人公と比べて決める（update）
-function makeResident(scene: Phaser.Scene, pos: Point): Phaser.GameObjects.Container {
-  const a = RESIDENT_ART;
+// 住民ごとの立ち絵（resident-art.ts）。3人とも同じ倍率で描く
+function makeResident(scene: Phaser.Scene, pos: Point, key: string): Phaser.GameObjects.Container {
+  const a = residentArt(key);
   const shadow = scene.add.ellipse(0, -3, 40, 14, 0x243e35, 0.27);
-  const img = scene.add.image(0, 0, a.key);
-  img.setOrigin(a.footX / img.width, a.footY / img.height).setScale(WALK_HEIGHT / a.figureH);
+  const img = scene.add.image(0, 0, a.file);
+  img.setOrigin(a.footX / img.width, a.footY / img.height).setScale(RESIDENT_SCALE);
   return scene.add.container(pos.x, pos.y, [shadow, img]).setDepth(1.5);
 }
 
