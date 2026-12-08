@@ -6,7 +6,7 @@ import type { Session, Tags } from "../game/session";
 import { isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize, tagBelowHud } from "../game/view-size";
+import { PHONE_QUERY, phoneViewSize, residentTagY, tagBelowHud } from "../game/view-size";
 import { flightPose } from "../game/butterfly";
 
 const ART_BASE = "art/";
@@ -253,10 +253,16 @@ class TownScene extends Phaser.Scene {
   // スクーター修理の名札の位置（#70）。スマホ：街の絵に重ねた情報欄に隠れるなら、情報欄の下まで下げる。
   // 情報欄の下端（画面の px）を、いま映している範囲（Session.view）の街の座標に直して比べる。
   // PC：情報欄は重ならないので看板の位置（SHOP_TAG.y）。スマホから PC へ幅を広げたときも、ここで看板の位置に戻す
+  // 住民の名札も同じように、情報欄に隠れるなら下げる（390px で住民c の名札が「時間帯を進める」に隠れた）
   private placeShopTag() {
     const tag = this.tags.get("shop")!, s = this.session, r = this.game.canvas.getBoundingClientRect();
     const hud = this.compact && r.height > 0 && s.hudBottom > 0 ? s.view.y + ((s.hudBottom - r.top) * s.view.h) / r.height : -Infinity;
     tag.box.setY(tagBelowHud(SHOP_TAG.y, tag.label.height, hud, SHOP.pos.y - SHOP_TAG_FLOOR));
+    if (this.hooks.encounter) return; // 体験見本の住民の名札は overhead が置く
+    for (const res of s.residents) {
+      const t = this.tags.get(residentSpotId(res.key));
+      if (t) t.box.setY(residentTagY(res.pos, t.label.height, hud));
+    }
   }
 
   update(_time: number, delta: number) {
