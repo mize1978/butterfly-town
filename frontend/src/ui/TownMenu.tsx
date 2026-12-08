@@ -1,10 +1,11 @@
 // 街のメニュー（S05 の「記録・着せ替え・保存・中断」などの入口をまとめたもの）。開いている間、街は止まっている。
-// いまゲストで使えるのは「街へ戻る」「遊び方」「トップへ戻る」だけ。記録・着せ替え・保存は未実装なので、押せない理由を示す。
+// いまゲストで使えるのは「街へ戻る」「遊び方」「保存・中断（案内だけ）」「トップへ戻る」。記録・着せ替え・アカウントへの保存は未実装なので、押せない理由を示す。
 // アカウント設定（S33）はログイン中だけの項目なので、ゲストには出さない
 import { useEffect, useRef, useState } from "react";
 import { dialogKeys } from "./dialog";
 import { Locked } from "./Frame";
 import { HowToBody } from "./HowToScreen";
+import { SAVE_NOTICE } from "./save-notice";
 
 type View = "main" | "howto" | "save" | "leave";
 
@@ -43,9 +44,9 @@ export function TownMenu({ onClose, onExitToTitle }: { onClose: () => void; onEx
 
         {view === "save" && (
           <>
-            <p className="lead-s">この試作版では、まだ保存されません</p>
-            <p>ページを閉じたり再読み込みしたりすると、最初からになります。</p>
-            <Locked labels={["登録して保存へ", "ログインして保存へ"]} note="試作版：街の保存は準備中です（登録・ログインはトップからできますが、街は保存されません）" />
+            <p className="lead-s">街の進み具合は、自動で残ります</p>
+            <p>{SAVE_NOTICE}歩いた位置は保存されません。</p>
+            <Locked labels={["登録して保存へ", "ログインして保存へ"]} note="試作版：アカウントへの街の引き継ぎは準備中です（登録・ログインはトップからできます）" />
             <button type="button" className="btn primary wide" onClick={onClose}>今は登録せず、街へ戻る</button>
             {back}
           </>
@@ -54,8 +55,8 @@ export function TownMenu({ onClose, onExitToTitle }: { onClose: () => void; onEx
         {view === "leave" && (
           <>
             <p className="lead-s">トップへ戻りますか？</p>
-            <p>試作版のため、この街は保存されていません。次に街へ入ると最初の位置からになります。</p>
-            <button type="button" className="btn primary wide" onClick={onExitToTitle}>保存せずにトップへ戻る</button>
+            <p>{SAVE_NOTICE}歩いた位置は保存されないため、次に街へ入ると最初の場所に立っています。</p>
+            <button type="button" className="btn primary wide" onClick={onExitToTitle}>トップへ戻る</button>
             <button type="button" className="btn wide" onClick={() => setView("main")}>キャンセル</button>
           </>
         )}

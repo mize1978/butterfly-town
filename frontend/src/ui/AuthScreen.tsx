@@ -4,6 +4,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { AuthError, fieldMessages, login, register, type User } from "../api/auth";
 import { Frame } from "./Frame";
+import { SAVE_NOTICE } from "./save-notice";
 
 export type AuthMode = "register" | "login";
 
@@ -81,7 +82,7 @@ export function AuthScreen({ mode, onDone, onSwitch, onBack }: {
             {sending ? "送信しています…" : isRegister ? "登録する" : "ログインする"}
           </button>
         </form>
-        <p className="note">試作版のため、登録・ログインしても街の進み具合はまだ保存されません（保存は準備中です）。</p>
+        <p className="note">登録・ログインしても、遊べる街はゲストの街のままです。{SAVE_NOTICE}</p>
         <div className="actions">
           <button type="button" className="btn" onClick={() => onSwitch(isRegister ? "login" : "register")}>
             {isRegister ? "登録済みの方はログイン" : "はじめての方は登録"}

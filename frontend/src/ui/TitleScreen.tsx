@@ -1,11 +1,12 @@
 // S01 トップ。街の絵を大きく敷き、タイトルと「ゲストで遊ぶ」を中央にまとめる。
 // 背景の川だけ、ゆったり流れて見せる（右下のボタンでオン・オフ。オフでは元の静止画）。
 // 登録・ログイン（#16）はここから。ログイン中は、メールアドレスとログアウトを出す。
-// 街の保存（つづきから）はまだ無いので押せない状態で並べ、理由は1行にまとめる。ログインしていても、街はゲストの街のまま遊ぶ
+// アカウントに保存した街を開く「つづきから」はまだ無いので押せない状態で並べる。ゲストの進行中の街へは「ゲストで遊ぶ」から戻る（ログインしていても、街はゲストの街のまま）
 import { useCallback, useState } from "react";
 import type { User } from "../api/auth";
 import { initialWaterOn, saveWaterOn, TitleWater } from "../title/TitleWater";
 import { Locked } from "./Frame";
+import { SAVE_NOTICE } from "./save-notice";
 
 export function TitleScreen({ onGuest, onHowTo, onLastResult, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
   onGuest: () => void; onHowTo: () => void; onLastResult: () => void;
@@ -45,7 +46,7 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, starting = false, 
               <button type="button" className="btn small" onClick={onLogin}>ログイン</button>
             </div>
           )}
-          <Locked labels={["つづきから"]} note="試作版：街の保存はまだできません（ログインしても、街はゲストと同じく保存されません）" />
+          <Locked labels={["つづきから"]} note={`${SAVE_NOTICE}進行中の街へは「ゲストで遊ぶ」から戻れます。`} />
         </div>
       </main>
       {unavailable
