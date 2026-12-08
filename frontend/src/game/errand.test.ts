@@ -206,14 +206,66 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     expect(rIds).toEqual(["resident-a"]);
   });
 
-  it("遠くでタップすると開かずに選ぶだけ（案内用）で、案内は消せる", () => {
+  it("店先の住民の方が近くても、店の話せる距離にいれば、店をタップすると店の画面を開く", () => {
+    // 住民が店の立ち位置（festival-street.json の shop の1人目）にいるとき、店先の右寄りに立つと住民の方が近い（実機 390px で再現）
+    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    const s = new Session(TOWN, [C]), ids = opened(s);
+    const between = { x: 700, y: 545 };
+    expect(allowed(TOWN, between.x, between.y)).toBe(true);
+    walkTo(s, between);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
+    expect(s.nearSpot).toBe("resident-c"); // 一番近いのは住民
+    expect(s.tapSpot(onShop)).toBe(true);
+    expect(ids).toEqual(["shop"]);
+    expect(s.tapSpot({ x: C.pos.x, y: C.pos.y - 80 })).toBe(true); // 住民も、そのまま開ける
+    expect(ids).toEqual(["shop", "resident-c"]);
+  });
+
+  it("遠くでタップすると開かずに選び（案内用）、話せる距離まで歩いて止まる。着いたらタップで開ける", () => {
+    // 390px で、店の前の石畳（店の当たり範囲）をタップしても歩かず、店へ近づけなかった
     const s = new Session(TOWN, [ONE]), ids = opened(s);
     expect(s.tapSpot(onShop)).toBe(true);
     expect(ids).toEqual([]);
     expect(s.selectedSpot).toBe("shop");
+    expect(s.sim.target).not.toBeNull(); // 店へ向かって歩き出す
+    run(s, 6);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeGreaterThan(SHOP.range! - 30); // 届いたところで止まる（店に重ならない）
+    expect(s.sim.target).toBeNull();
+    expect(ids).toEqual([]); // 着いても勝手には開かない
+    expect(s.tapSpot(onShop)).toBe(true);
+    expect(ids).toEqual(["shop"]);
+  });
+
+  it("店先の住民の方が近くても、遠くから店をタップして着いたら、話す相手は店（案内・名札の強調も店）", () => {
+    // 390px：店をタップして着いても「住民cをタップすると話せます」と出て、店と話せることが分からなかった
+    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    const s = new Session(TOWN, [C]);
+    walkTo(s, { x: 760, y: 600 });
+    expect(s.nearSpot).toBe("resident-c");
+    s.tapSpot(onShop);
+    run(s, 6);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
+    expect(s.nearSpot).toBe("shop");
+    walkTo(s, C.pos, 2); // 自分で歩き直したら、いつもどおり一番近い相手に戻る
+    expect(s.nearSpot).toBe("resident-c");
+  });
+
+  it("歩いている途中で地面をタップしたら、そちらへ行き先を変える（店では止まらない）", () => {
+    const s = new Session(TOWN, [ONE]);
+    s.tapSpot(onShop);
+    run(s, 0.3);
+    s.goTo(TOWN.spawn);
+    expect(s.selectedSpot).toBeNull();
+    run(s, 6);
+    expect(dist(s.sim.pos, TOWN.spawn)).toBeLessThan(20);
+  });
+
+  it("選んだ案内は消せる", () => {
+    const s = new Session(TOWN, [ONE]);
+    s.tapSpot(onShop);
     s.clearSelection();
     expect(s.selectedSpot).toBeNull();
-    expect(s.sim.target).toBeNull();
   });
 
   it("部品は依頼を受ける前は当たらず、拾うと当たらなくなり、選択も外れる", () => {

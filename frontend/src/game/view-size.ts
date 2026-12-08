@@ -2,7 +2,8 @@
 // 拡大率は「最低でもこの範囲は見える」大きさから決める。縦画面では横 440 が、横画面では縦 400 が基準になり、
 // 人物（絵の上で高さ約150）と住民の名札が、縦画面では等倍ほどの大きさで見える。絵は縦横同じ倍率なので引き伸ばさない
 import type { ViewSize } from "../core/camera";
-import type { Town } from "../core/world";
+import type { Point, Town } from "../core/world";
+import { WALK_HEIGHT } from "../core/appearance";
 
 export const PHONE_MIN_VIEW = { w: 440, h: 400 } as const;
 // スマホとして扱う画面（CSS の街画面の切り替えと同じ条件）
@@ -23,4 +24,12 @@ export function phoneViewSize(hostW: number, hostH: number, town: Town): ViewSiz
 export const HUD_GAP = 6;
 export function tagBelowHud(y: number, tagH: number, hudBottom: number, floor: number): number {
   return Math.min(Math.max(y, hudBottom + HUD_GAP + tagH), Math.max(y, floor));
+}
+
+// 住民の名札（下端）の位置。いつもは頭の上（足元から WALK_HEIGHT + RESIDENT_TAG_GAP 上）。
+// スマホで情報欄にかかるなら、店の看板と同じように情報欄の下まで下げる。下げるのは胸の高さ（足元から RESIDENT_TAG_FLOOR 上）まで
+export const RESIDENT_TAG_GAP = 12;
+export const RESIDENT_TAG_FLOOR = 100;
+export function residentTagY(foot: Point, tagH: number, hudBottom: number): number {
+  return tagBelowHud(foot.y - WALK_HEIGHT - RESIDENT_TAG_GAP, tagH, hudBottom, foot.y - RESIDENT_TAG_FLOOR);
 }

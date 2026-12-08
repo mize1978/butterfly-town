@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
 import { follow, VIEW_SIZE, viewTarget } from "../core/camera";
-import { PHONE_MIN_VIEW, phoneViewSize, tagBelowHud } from "./view-size";
+import { PHONE_MIN_VIEW, phoneViewSize, residentTagY, tagBelowHud } from "./view-size";
 import { Session } from "./session";
 
 const ratio = (w: number, h: number) => w / h;
@@ -63,5 +63,25 @@ describe("スマホで、上に重ねた情報欄に名札を隠さない（#70�
 
   it("PC など情報欄が街に重ならないとき（下端が街の外）は動かさない", () => {
     expect(tagBelowHud(190, 28, -Infinity, 420)).toBe(190);
+  });
+});
+
+describe("スマホで、上に重ねた情報欄に住民の名札を隠さない（390px で住民c の名札が「時間帯を進める」に隠れた）", () => {
+  const foot = { x: 770, y: 520 }; // 店の立ち位置にいる住民の足元
+  it("情報欄にかからなければ、名札は頭の上のまま", () => {
+    const y = residentTagY(foot, 28, -Infinity);
+    expect(y).toBeLessThan(foot.y - 195); // 頭頂（足元から 195）より上
+  });
+
+  it("情報欄にかかるなら、名札の上端が情報欄の下端より下に来るまで下げる", () => {
+    const head = residentTagY(foot, 28, -Infinity);
+    const hud = head - 10; // 名札の上半分が情報欄に隠れる
+    const y = residentTagY(foot, 28, hud);
+    expect(y - 28).toBeGreaterThan(hud);
+  });
+
+  it("下げても住民の体の上（胸より上）に収め、足元より下には出さない", () => {
+    const y = residentTagY(foot, 28, foot.y);
+    expect(y).toBeLessThanOrEqual(foot.y - 100);
   });
 });
