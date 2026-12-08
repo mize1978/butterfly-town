@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { allowed, walkableAt } from "../core/world";
 import { TOWN } from "../test/town";
-import { BENCH, PART_IDS, PARTS, SHOP } from "./errand";
-import { LANDMARKS, mapPoint } from "./landmarks";
+import { accept, BENCH, collect, PART_IDS, PARTS, SHOP, START } from "./errand";
+import { directionWord, LANDMARKS, mapPoint, nextStop, stopHint } from "./landmarks";
 
 describe("全体図に出す場所", () => {
   it("修理店・作業台・商店・祭りの通り・工事中の出口を出し、部品は出さない", () => {
@@ -31,5 +31,35 @@ describe("全体図に出す場所", () => {
   it("街の座標を、全体図の上の位置（左上からの割合 %）に変える", () => {
     expect(mapPoint(TOWN, { x: 0, y: 0 })).toEqual({ left: 0, top: 0 });
     expect(mapPoint(TOWN, { x: TOWN.size.width / 2, y: TOWN.size.height })).toEqual({ left: 50, top: 100 });
+  });
+});
+
+// 開始直後に修理屋の場所が分かるように：依頼の進み具合から「次の行き先」を決め、案内文と地図の印に使う
+describe("次の行き先（nextStop）と、その方向（directionWord）", () => {
+  it("依頼を受ける前は修理屋、部品を集める間は商店、4つそろったら作業台、直した後は無し", () => {
+    expect(nextStop(START)?.name).toBe("スクーター修理");
+    const taken = accept(START).next;
+    expect(nextStop(taken)?.name).toBe("商店（パン屋・花屋・雑貨屋）");
+    const all = PART_IDS.reduce((r, id) => collect(r, id).next, taken);
+    expect(nextStop(all)?.name).toBe("作業台");
+    expect(nextStop({ ...all, done: true })).toBeNull();
+  });
+
+  it("方向は画面の向き（上＝奥）で8方向。近いときは「すぐそば」", () => {
+    const o = { x: 1000, y: 1000 };
+    expect(directionWord(o, { x: 1000, y: 500 })).toBe("上");
+    expect(directionWord(o, { x: 500, y: 500 })).toBe("左上");
+    expect(directionWord(o, { x: 1500, y: 1000 })).toBe("右");
+    expect(directionWord(o, { x: 1000, y: 1600 })).toBe("下");
+    expect(directionWord(o, { x: 1050, y: 1040 })).toBe("すぐそば");
+  });
+
+  it("出発地点から見て、修理屋は左上にある（開始直後の案内）", () => {
+    expect(directionWord(TOWN.spawn, SHOP.pos)).toBe("左上");
+    expect(stopHint(TOWN.spawn, START)).toBe("次はスクーター修理：いまいる場所の左上です。「地図」で場所を確かめられます。");
+  });
+
+  it("話せる距離まで近づいたら、方向の案内は出さない", () => {
+    expect(stopHint({ x: SHOP.pos.x + 50, y: SHOP.pos.y + 40 }, START)).toBeNull();
   });
 });
