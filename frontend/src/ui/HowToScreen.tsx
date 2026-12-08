@@ -1,4 +1,5 @@
 import { Frame } from "./Frame";
+import { SAVE_NOTICE } from "./save-notice";
 
 // S25 遊び方。内容は Figma の S25 のうち確定している部分と、いま実際にできる操作だけ
 export function HowToBody() {
@@ -18,7 +19,7 @@ export function HowToBody() {
         <dt>メニュー</dt>
         <dd>右上の「メニュー」で一時停止できます。</dd>
       </dl>
-      <p className="note">時間帯・住民・記憶・出来事などの街の進行は、同じブラウザなら再読み込みしても続きから戻ります。歩いた位置と、スクーター修理の部品探し・作業台での修理の進み具合は保存されません。</p>
+      <p className="note">{SAVE_NOTICE}時間帯・住民・記憶・出来事などの街の進行は、再読み込みしても戻ります。歩いた位置は保存されません。</p>
     </>
   );
 }
