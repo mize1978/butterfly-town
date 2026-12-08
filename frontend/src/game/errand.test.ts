@@ -206,6 +206,21 @@ describe("スマホ：近くでタップするとすぐ開き、遠くでは案�
     expect(rIds).toEqual(["resident-a"]);
   });
 
+  it("店先の住民の方が近くても、店の話せる距離にいれば、店をタップすると店の画面を開く", () => {
+    // 住民が店の立ち位置（festival-street.json の shop の1人目）にいるとき、店先の右寄りに立つと住民の方が近い（実機 390px で再現）
+    const C = { key: "c", name: "住民c", pos: { x: 770, y: 520 } };
+    const s = new Session(TOWN, [C]), ids = opened(s);
+    const between = { x: 700, y: 545 };
+    expect(allowed(TOWN, between.x, between.y)).toBe(true);
+    walkTo(s, between);
+    expect(dist(s.sim.pos, SHOP.pos)).toBeLessThanOrEqual(SHOP.range!);
+    expect(s.nearSpot).toBe("resident-c"); // 一番近いのは住民
+    expect(s.tapSpot(onShop)).toBe(true);
+    expect(ids).toEqual(["shop"]);
+    expect(s.tapSpot({ x: C.pos.x, y: C.pos.y - 80 })).toBe(true); // 住民も、そのまま開ける
+    expect(ids).toEqual(["shop", "resident-c"]);
+  });
+
   it("遠くでタップすると開かずに選ぶだけ（案内用）で、案内は消せる", () => {
     const s = new Session(TOWN, [ONE]), ids = opened(s);
     expect(s.tapSpot(onShop)).toBe(true);
