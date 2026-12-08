@@ -38,9 +38,11 @@ export class Selection {
     if (this.sel && !spots.some((s) => s.id === this.sel)) this.sel = null;
   }
 
-  // 近くの場所を測り直す。変わったら true。選んだ場所の話せる距離を離れたら（なくなったら）選択も外す
-  updateNear(p: Point, spots: readonly Spot[]): boolean {
-    const near = nearestSpot(p, spots);
+  // 近くの場所を測り直す。変わったら true。選んだ場所の話せる距離を離れたら（なくなったら）選択も外す。
+  // prefer：タップして向かった場所。その話せる距離にいる間は、一番近くなくてもその場所を話す相手にする
+  updateNear(p: Point, spots: readonly Spot[], prefer: SpotId | null = null): boolean {
+    const preferred = prefer ? spots.find((s) => s.id === prefer) : undefined;
+    const near = preferred && inReach(p, preferred) ? preferred.id : nearestSpot(p, spots);
     if (near === this.nearId) return false;
     if (this.sel && this.sel !== near) this.sel = null;
     this.nearId = near;
