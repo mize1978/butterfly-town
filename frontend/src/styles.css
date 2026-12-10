@@ -283,6 +283,8 @@ button.badge.errand-badge:disabled { cursor: default; }
   .town-info { top: 8px; gap: 6px; font-size: 13px; }
   .town-info > * { background: rgba(251, 247, 236, .92); border-radius: 999px; padding: 2px 10px; }
   .town-info .badge { font-size: 11px; }
+  /* 依頼の札は押すと地図を開くので、街の情報の中でもこれだけ押せるようにする（ほかの札はタップを街の絵へ通す） */
+  .town-info .errand-badge { pointer-events: auto; }
   .town-actions { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); flex-direction: column; align-items: center; gap: 6px; }
   /* 「話す」：見た目は小さめの丸い札、押せる範囲は 44px 以上 */
   .town-actions .btn { pointer-events: auto; min-width: 88px; min-height: 44px; padding: 0 20px; border-radius: 999px; font-size: 15px;
