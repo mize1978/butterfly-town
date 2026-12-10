@@ -13,7 +13,7 @@ docker compose run --rm web bin/rails db:prepare   # 初回のみ
 # 2. フロントエンド
 cd frontend
 npm ci
-npm run art   # 初回のみ。試作素材を ~/outputs から public/art へ複製（権利未確認のためリポジトリに入れない）
+# 完成素材（public/art の14ファイル）はリポジトリに入っている。~/outputs の素材を差し替えたときだけ npm run art で複製し、scripts/art-manifest.json を更新する
 npm run dev   # http://127.0.0.1:4200 （/api は 127.0.0.1:3100 へ中継。API_ORIGIN で変更可）
 ```
 
@@ -28,7 +28,7 @@ npm run dev   # http://127.0.0.1:4200 （/api は 127.0.0.1:3100 へ中継。API
 | `src/game/session.ts` | 街の中の状態の正本（人物の移動・カメラ）。Phaser は毎フレームここを読むだけ |
 | `src/render/PhaserTown.ts` | Phaser 4 での描画と入力。React から生成・破棄する |
 | `src/game/session.ts` の `pause`/`resume` | メニューを開いている間は人物をその場で止め、押しても歩かない。閉じたら同じ位置・同じカメラから続ける |
-| `src/game/sample-resident.ts` | 会話UIの試作用の仮の住民1人と固定のサンプル会話。AIには接続せず、判断・記憶・保存もしない。立ち絵は名前のない一般住民の仮素材（権利未確認・`npm run art` で複製） |
+| `src/game/sample-resident.ts` | 会話UIの試作用の仮の住民1人と固定のサンプル会話。AIには接続せず、判断・記憶・保存もしない。立ち絵は名前のない一般住民（public/art の完成素材） |
 | `src/title/` | タイトルの川だけを動かす演出（WebGL）。絵は CSS の背景のまま、川の範囲だけを重ねたキャンバスに描く。右下のボタンでオン・オフ、「視差効果を減らす」設定では初期値がオフ。描画できない環境では「利用できません」と出して静止画のまま |
 | `src/ui/` | 画面（S01 トップ・S25 遊び方・S04 着せ替え・S05 街とメニュー、S06 会話、読み込み中・エラーと再読み込み） |
 

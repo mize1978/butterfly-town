@@ -3,9 +3,9 @@
 # 2. Rails の本番用 gem だけを入れる
 # 3. ビルドした画面を Rails の public/ に置き、同じオリジンで /api と画面を配る（CORS を使わない）
 # 開発・テスト用は backend/Dockerfile.dev（Docker Compose）。
-# 素材（frontend/public/art）は、ビルドする場所にある完成の絵をそのまま使う（make-placeholder-art.mjs は既にある絵を上書きしない）。
-# 無い絵だけ、図形だけで描く仮素材（外部の素材を使わない）で埋める。public/art は .gitignore 済みなので、
-# GitHub から作るビルド（Render）には完成の絵が無く、今まで通り仮素材になる（完成の絵をどこから入れるかは、みぜが決める）。
+# 素材（frontend/public/art の14ファイル）は、リポジトリに入れた完成の絵をそのまま使う（2026-12-10 から）。
+# 仮素材では埋めない。ビルドの前に art:verify で14ファイルの SHA-256 が一覧（scripts/art-manifest.json）と一致するか確かめ、
+# 1つでも無い・違うときはビルドを失敗させる（完成の絵が欠けたまま仮素材で本番に出ないようにする）。
 
 FROM node:26.5.0-bookworm-slim AS frontend
 WORKDIR /app/frontend
@@ -14,7 +14,7 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # 見本ページなど一部の画面は、街の地図（backend/config/towns）を直接読み込む
 COPY backend/config/towns/ /app/backend/config/towns/
-RUN npm run art:placeholder && npm run build
+RUN npm run art:verify && npm run build
 
 FROM ruby:3.4.10-slim AS gems
 RUN apt-get update -qq \

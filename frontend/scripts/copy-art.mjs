@@ -1,5 +1,5 @@
 // 試作素材を ~/outputs から public/art へ複製する（元の素材は読むだけで変更しない）。
-// public/art は .gitignore 済み。素材の権利条件が未確認のため、リポジトリには入れない。
+// public/art の14ファイルはリポジトリに入れる（2026-12-10 みぜ承認）。素材を差し替えたら scripts/art-manifest.json の SHA-256 も更新する（npm run art:verify で確かめる）。
 // 使うのは街の背景（一周できる街「蝶の町、工事中の新道」3000×2098。PNG と軽くした WebP。出どころは TOWN_SRC の1つ上の REPORT.md）と、女の子・アイボリーの歩行シート（横・斜め前・斜め後ろ・正面）と待機姿勢（5方向）、
 // 住民 a・b・c の立ち絵3枚（みぜが ChatGPT で作った「バタフライタウンの村人三人組」を1人ずつに分けたもの。出どころ・切り分け方は RES_SRC の1つ上の REPORT.md）。
 // 出典は描画試作（feature/walk-ride-spike の render-spike/scripts/copy-art.mjs）と同じで、複製先の名前も同じ。

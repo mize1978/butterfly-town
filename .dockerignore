@@ -9,4 +9,4 @@ backend/config/master.key
 backend/log/*
 backend/tmp/*
 backend/storage/*
-# 素材（frontend/public/art）は除外しない。完成の絵がビルドする場所にあればそのまま使い、無いものだけ仮素材で埋める（Dockerfile）
+# 素材（frontend/public/art）は除外しない。リポジトリに入れた完成の絵をそのまま使う（Dockerfile の art:verify で一致を確かめる）
