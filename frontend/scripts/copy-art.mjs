@@ -13,7 +13,8 @@ const DIAG_SRC = process.env.DIAG_SRC || join(homedir(), "outputs/butterfly-diag
 const FRONT_SRC = process.env.FRONT_SRC || join(homedir(), "outputs/butterfly-direction-study-01/assets");
 const RES_SRC = process.env.RES_SRC || join(homedir(), "outputs/butterfly-residents-trio-01/assets");
 const TOWN_SRC = process.env.TOWN_SRC || join(homedir(), "outputs/butterfly-town-loop-map-01/assets");
-// 横向きの歩行シート：コマ1・3（跳ねポーズ）を通過ポーズに描き直した版。コマ0・2は元の絵と画素まで同じ（元の素材は ~/outputs/butterfly-art-prototype-02-walk-v2 に残す）
+// 横向きの歩行シート：コマ1・3（跳ねポーズ）を通過ポーズに描き直した版。コマ0・2は元の絵と画素まで同じ（元の素材は ~/outputs/butterfly-art-prototype-02-walk-v2 に残す）。
+// 出どころは SIDE_SRC の REPORT.md（1コマずつ生成して合成したもの。生成したモデルの名前だけ未確認）
 const SIDE_SRC = process.env.SIDE_SRC || join(homedir(), "outputs/walk-redraw-20261127");
 const DEST = new URL("../public/art/", import.meta.url).pathname;
 // [複製元のフォルダ, 元のファイル名, 複製先の名前, 拡張子（省略すると png）]
