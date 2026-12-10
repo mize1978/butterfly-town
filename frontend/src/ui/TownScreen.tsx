@@ -253,6 +253,37 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
     </button>
   </>);
 
+  // 時間帯の操作（時間帯を進める・介入・結果）。PC は街の情報の下に、スマホは街の絵の上の帯に置く
+  const slotBar = session && playthrough ? (
+    <div className="slot-bar">
+      {finished ? (
+        // 15の時間帯が終わったら（#34）：時間帯を進める・介入はもうできないので、その場所に「結果を見る」を出す
+        <button type="button" className="btn primary slot-button result-button" aria-describedby="slot-result" onClick={onShowResult}>
+          結果を見る →<small>15の時間帯が終わりました</small>
+        </button>
+      ) : (
+        <>
+          <button type="button" ref={slotButton} className="btn slot-button" disabled={slotAdvanceBlocked({ finished, slotSending: slot.sending, intervening })} aria-describedby="slot-result" onClick={advance}>
+            {slot.sending ? "進めています…" : slot.error ? "もう一度送る" : "時間帯を進める"}
+            <small>{nextStepLabel(playthrough)}</small>
+          </button>
+          <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
+            onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
+        </>
+      )}
+      <div id="slot-result" className="slot-result" aria-live="polite">
+        {slot.error && <p className="slot-error" role="alert">{slot.error}。「もう一度送る」で同じ時間帯を送り直します（二重には進みません）。</p>}
+        {slot.note && <p className="slot-note">{slot.note}</p>}
+        {slot.last && (
+          <p className="slot-events">
+            <span className="slot-title">{slotLabel(slot.last.timeIndex)}：</span>
+            {slot.last.events.length ? slot.last.events.map(describeEvent).join("／") : "出来事はありませんでした"}
+          </p>
+        )}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <Frame label={overlay ? frameLabel(overlay) : "街・徒歩"} actions={menuToggle} className="town-frame">
       <main className="town-main">
@@ -280,36 +311,10 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                     title="地図で場所を見る" disabled={overlay !== null} onClick={() => setOverlay("map")}>{badge}<span className="errand-map">地図で見る</span></button>
                 ) : <span className="badge errand-badge" aria-live="polite">{badge}</span>}
               </div>
-              {playthrough && (
-                <div className="slot-bar">
-                  {finished ? (
-                    // 15の時間帯が終わったら（#34）：時間帯を進める・介入はもうできないので、その場所に「結果を見る」を出す
-                    <button type="button" className="btn primary slot-button result-button" aria-describedby="slot-result" onClick={onShowResult}>
-                      結果を見る →<small>15の時間帯が終わりました</small>
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" ref={slotButton} className="btn slot-button" disabled={slotAdvanceBlocked({ finished, slotSending: slot.sending, intervening })} aria-describedby="slot-result" onClick={advance}>
-                        {slot.sending ? "進めています…" : slot.error ? "もう一度送る" : "時間帯を進める"}
-                        <small>{nextStepLabel(playthrough)}</small>
-                      </button>
-                      <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
-                        onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
-                    </>
-                  )}
-                  <div id="slot-result" className="slot-result" aria-live="polite">
-                    {slot.error && <p className="slot-error" role="alert">{slot.error}。「もう一度送る」で同じ時間帯を送り直します（二重には進みません）。</p>}
-                    {slot.note && <p className="slot-note">{slot.note}</p>}
-                    {slot.last && (
-                      <p className="slot-events">
-                        <span className="slot-title">{slotLabel(slot.last.timeIndex)}：</span>
-                        {slot.last.events.length ? slot.last.events.map(describeEvent).join("／") : "出来事はありませんでした"}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
+              {!phone && slotBar}
               </div>
+              {/* スマホ：時間帯の操作は街の絵に重ねず、街の絵の上の帯に置く（重ねると、その下の道をタップしても歩けなかった） */}
+              {phone && slotBar && <div className="town-controls">{slotBar}</div>}
               <div className="world-wrap">
                 <GameView session={session} />
               </div>
