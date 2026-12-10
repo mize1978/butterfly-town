@@ -111,11 +111,17 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
 
   // スマホ：街の絵に重ねた情報欄の下端を Session に伝え、名札をその下に収める（#70）。札の段数が変われば測り直す
   const topBar = useRef<HTMLDivElement>(null);
+  // PC：情報欄の高さ（札が折り返すと高くなる）を街の絵の枠（.town-stage）に --top-h で伝え、残りの高さから絵の大きさを決める（話すの列を画面に収める）
   useEffect(() => {
     const el = topBar.current;
     if (!session) return;
-    if (!phone || !el) { session.hudBottom = 0; return; }
-    const measure = () => { session.hudBottom = el.getBoundingClientRect().bottom; };
+    if (!el) { session.hudBottom = 0; return; }
+    const stage = el.parentElement;
+    const measure = () => {
+      session.hudBottom = phone ? el.getBoundingClientRect().bottom : 0;
+      if (phone) stage?.style.removeProperty("--top-h");
+      else stage?.style.setProperty("--top-h", `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);

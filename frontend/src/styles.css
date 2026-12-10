@@ -101,8 +101,8 @@ p { margin: 0; }
 /* S05 街・徒歩 */
 .town-frame { height: 100vh; height: 100dvh; min-height: 0; }
 .town-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 10px 16px 12px; }
-/* 幅は「画面幅」と「残りの高さ×5/3」の小さい方（帯・情報・話すボタンの分 約180px を引く） */
-.town-stage { --stage-w: min(100%, calc((100dvh - 230px) * 5 / 3)); width: var(--stage-w); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+/* 幅は「画面幅」と「残りの高さ×5/3」の小さい方。残りの高さは、ヘッダー・余白・話すの列（約150px）と、測った情報欄の高さ（--top-h。札が折り返すと高くなる）を引いたもの */
+.town-stage { --stage-w: min(100%, calc((100dvh - 150px - var(--top-h, 80px)) * 5 / 3)); width: var(--stage-w); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .town-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .town-name { font-weight: 700; }
 button.badge.errand-badge { background: var(--cream, #fff8e7); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
