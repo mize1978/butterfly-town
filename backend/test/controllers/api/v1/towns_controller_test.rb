@@ -7,25 +7,47 @@ class Api::V1::TownsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "application/json", response.media_type
     body = response.parsed_body
-    assert_equal "festival-street", body["id"]
-    assert_equal({ "width" => 1536, "height" => 1024 }, body["size"])
+    assert_equal "town-loop", body["id"]
+    assert_equal({ "width" => 3000, "height" => 2098 }, body["size"])
     assert_equal "town", body["background"]
-    assert_equal({ "x" => 930, "y" => 625 }, body["spawn"])
+    assert_equal({ "x" => 0, "y" => 0, "width" => 3000, "height" => 2098 }, body["backdrop"])
+    assert_equal({ "x" => 1600, "y" => 1300 }, body["spawn"])
   end
 
-  test "歩ける範囲と植栽は、街の中に収まる3点以上の多角形" do
+  test "歩ける範囲・道・植栽は、街の中に収まる3点以上の多角形" do
     get "/api/v1/town"
 
     body = response.parsed_body
     width, height = body["size"].values_at("width", "height")
-    %w[walkable foreground].each do |key|
-      polygon = body[key]
+    polygons = { "walkable" => body["walkable"] }
+    body["paths"].each_with_index { |p, i| polygons["paths[#{i}]"] = p }
+    body["foreground"].each_with_index { |p, i| polygons["foreground[#{i}]"] = p }
+    assert_operator body["paths"].size, :>=, 1
+    polygons.each do |key, polygon|
       assert_operator polygon.size, :>=, 3, key
       polygon.each do |x, y|
         assert x.between?(0, width), "#{key}: x=#{x}"
         assert y.between?(0, height), "#{key}: y=#{y}"
       end
     end
+  end
+
+  test "仮の建物の中は歩ける範囲に入らない" do
+    get "/api/v1/town"
+
+    body = response.parsed_body
+    areas = [ body["walkable"], *body["paths"] ]
+    assert_kind_of Array, body["scenery"] # いまの地図は仮の建物が無い（空でも配列で返す）
+    body["scenery"].select { |s| s["kind"] == "building" }.each do |s|
+      x, y, w, h = s["rect"]
+      assert areas.none? { |a| point_inside?([ x + w / 2.0, y + h / 2.0 ], a) }, s["name"]
+    end
+  end
+
+  test "絵の上の余白は0以上の数" do
+    get "/api/v1/town"
+
+    assert_operator response.parsed_body.dig("margin", "top"), :>=, 0
   end
 
   test "出現位置は歩ける範囲の中にある" do

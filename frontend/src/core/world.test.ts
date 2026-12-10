@@ -10,9 +10,9 @@ describe("通行判定", () => {
   });
 
   it("中心が範囲内でも、足元の円がはみ出す位置には立てない", () => {
-    const [x, y] = TOWN.walkable[0]; // 角の頂点のすぐ内側
-    expect(inside(x + 3, y, TOWN.walkable) || inside(x + 3, y + 1, TOWN.walkable)).toBe(true);
-    expect(allowed(TOWN, x + 3, y + 1, WALK_RADIUS)).toBe(false);
+    const x = 840 - 2, y = 1000 + 4; // 広場の左上の角（作業台の右下）の頂点のすぐ内側
+    expect(inside(x, y, TOWN.walkable)).toBe(true);
+    expect(allowed(TOWN, x, y, WALK_RADIUS)).toBe(false);
   });
 
   it("壁に向かって大きく進んでも、境界の手前で止まり、範囲を飛び越えない", () => {

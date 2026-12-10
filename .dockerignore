@@ -9,5 +9,4 @@ backend/config/master.key
 backend/log/*
 backend/tmp/*
 backend/storage/*
-# 素材は権利条件が未確認のため入れない（入れるかどうかは公開前にみぜが決める）
-frontend/public/art
+# 素材（frontend/public/art）は除外しない。リポジトリに入れた完成の絵をそのまま使う（Dockerfile の art:verify で一致を確かめる）

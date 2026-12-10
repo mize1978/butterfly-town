@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import festival from "../../../backend/config/towns/festival-street.json";
+import loopMap from "../../../backend/config/towns/town-loop.json";
 import { parseTown } from "../api/town";
 import { talkSpot } from "../game/approach";
 import { isResidentSpot } from "../game/errand";
@@ -15,7 +15,7 @@ const TYPE_MS = 45; // 1文字を出す間隔
 // この見本に置く住民は、仮の住民1人だけ（本編の3人とは別）
 const R = SAMPLE_RESIDENT;
 export function EncounterDemo() {
-  const [session] = useState(() => new Session(parseTown(festival), [{ key: "sample", name: R.name, pos: R.pos }]));
+  const [session] = useState(() => new Session(parseTown(loopMap), [{ key: "sample", name: R.name, pos: R.pos }]));
   const host = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);

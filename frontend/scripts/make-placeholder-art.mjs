@@ -1,8 +1,8 @@
-// 仮素材を作る（公開用）。本番の絵は権利条件が未確認のためリポジトリにもイメージにも入れない。
-// その代わりに、このスクリプトが図形だけで街と人物の仮の絵を描き、PNG に書き出す。
+// 仮素材を作る（手元で描画の仕組みだけ試すとき用）。本番のイメージは完成素材（public/art）を使い、これは使わない（Dockerfile は art:verify）。
+// このスクリプトは図形だけで街と人物の仮の絵を描き、PNG に書き出す。
 // - 外部の素材・フォント・ライブラリを使わない（利用条件は、このリポジトリのコードと同じ）
 // - 本番の絵と同じファイル名・大きさ・コマの位置（core/walk-anchors.json）で描くので、表示の仕組みはそのまま動く
-// - 街は地図の定義（backend/config/towns/festival-street.json）の歩ける範囲・手前の植栽に合わせて塗る
+// - 街は地図の定義（backend/config/towns/town-loop.json）の歩ける範囲（walkable と paths）・手前の植栽に合わせて塗る
 // 使い方：node scripts/make-placeholder-art.mjs <書き出し先>   （例：public/art。既にある本番の絵は上書きしない）
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +13,8 @@ const OUT = process.argv[2];
 if (!OUT) { console.error("書き出し先を指定してください（例：public/art）"); process.exit(1); }
 const FORCE = process.argv.includes("--force");
 const anchors = JSON.parse(readFileSync(join(here, "../src/core/walk-anchors.json"), "utf8"));
-const town = JSON.parse(readFileSync(join(here, "../../backend/config/towns/festival-street.json"), "utf8"));
+const residentArt = JSON.parse(readFileSync(join(here, "../src/core/resident-art.json"), "utf8"));
+const town = JSON.parse(readFileSync(join(here, "../../backend/config/towns/town-loop.json"), "utf8"));
 
 // ── 画像（RGBA）と塗り方。端は 4 点で調べて半透明にし、ぎざぎざを和らげる
 function image(w, h, bg = null) {
@@ -123,22 +124,25 @@ for (const [key, reg] of Object.entries(anchors)) {
   }
   outputs.push([key, img]);
 }
-// 仮の住民（PhaserTown の RESIDENT_ART：足元 560,1524・背丈 1510）
-{ const img = image(1024, 1536); person(img, 560, 1524, 14, "s", null, MAN); outputs.push(["resident-a", img]); }
-// 街：歩ける石畳・手前の植栽・建物・修理屋（看板は SHOP_TAG のあたり）
+// 仮の住民（a・b・c とも。大きさ・足元・背丈は src/core/resident-art.json と同じ）
+for (const r of Object.values(residentArt.residents)) {
+  const [W, H] = r.canvasSize, img = image(W, H);
+  person(img, r.footX, r.footY, r.footY - r.figureH + 1, "s", null, MAN);
+  outputs.push([r.file, img]);
+}
+// 街（一周できる街・3000×2098）：歩ける石畳（walkable と paths）・手前の植栽・建物・修理屋・作業台・水路
 {
   const { width: W, height: H } = town.size, img = image(W, H, hex("#9fbf7c"));
-  poly(img, [[0, 0], [W, 0], [W, 300], [0, 380]], "#c9b79a"); // 奥の建物の並び
-  for (let x = 0; x < W; x += 170) poly(img, [[x + 10, 40], [x + 150, 30], [x + 150, 300 - x * 0.05], [x + 10, 310 - x * 0.05]], x % 340 ? "#e6d6bd" : "#d9c3a3");
-  poly(img, [[470, 190], [700, 190], [700, 480], [470, 480]], "#b98f63"); // 修理屋
-  poly(img, [[500, 150], [655, 150], [655, 205], [500, 205]], "#8a6845"); // 無地の看板
-  poly(img, town.walkable, "#d8c7a8");
+  const areas = [town.walkable, ...(town.paths ?? [])];
+  poly(img, [[600, 1300], [1350, 1300], [1350, 1700], [600, 1700]], "#7fb0c6"); // 水路（石橋の下）
+  for (const a of areas) poly(img, a, "#d8c7a8");
   // 石畳の目地（歩ける範囲だけ）
   const grout = hex("#b9a688");
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x % 46 < 2 || (y + (Math.floor(x / 46) % 2) * 15) % 30 < 2) && inPoly(town.walkable, x + 0.5, y + 0.5)) blend(img, x, y, grout, 0.8);
-  poly(img, [[0, 700], [430, 760], [520, 1024], [0, 1024]], "#7fb0c6"); // 水路
-  poly(img, town.foreground, "#5f8f4e"); // 手前の植栽（人物の上に描き直される範囲）
-  for (let i = 0; i < 60; i++) { const [x, y] = [(i * 263) % W, 560 + ((i * 131) % 460)]; if (inPoly(town.foreground, x, y)) ellipse(img, x, y, 14, 10, i % 3 ? "#f2c14e" : "#e98b8b"); }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x % 46 < 2 || (y + (Math.floor(x / 46) % 2) * 15) % 30 < 2) && areas.some((a) => inPoly(a, x + 0.5, y + 0.5))) blend(img, x, y, grout, 0.8);
+  poly(img, [[1240, 870], [1700, 870], [1700, 1170], [1240, 1170]], "#b98f63"); // スクーター修理（errand.ts の SHOP の当たり範囲）
+  poly(img, [[1250, 760], [1400, 760], [1400, 820], [1250, 820]], "#8a6845"); // 無地の看板（SHOP_TAG のあたり）
+  poly(img, [[630, 900], [830, 900], [830, 1010], [630, 1010]], "#a07a52"); // 作業台（BENCH の当たり範囲）
+  for (const f of town.foreground) poly(img, f, "#5f8f4e"); // 手前の植栽・屋根（人物の上に描き直される範囲）
   outputs.push([town.background, img]);
 }
 

@@ -3,7 +3,8 @@
 // 返答は固定の文で、AIには接続していない。進み具合はこの街を開いている間だけ持ち、保存しない（DB は ER 図の承認後）。
 // 修理の決まり（部品4つ・取り付ける順番・向き）は、着せ替え×スクーター統合モック
 // （~/outputs/butterfly-wardrobe-scooter-mock-v1/mock/repair.js）と同じ。モックと違い、カバーも店でもらわず街で拾う。
-// 部品の置き場所・文は仮。スクーターに乗る機能はまだ作らない（乗れる場所は別に決める）
+// 部品の置き場所・文は仮。スクーターに乗る機能はまだ作らない（乗れる場所は別に決める）。
+// 一周できる街では、依頼はスクーター修理の店先で受け、部品は商店の裏（裏道）で拾い、修理店の左の作業場の作業台で組み立てる
 import type { Point } from "../core/world";
 import type { Rect, SampleLine } from "./sample-resident";
 
@@ -13,26 +14,30 @@ export const PART_IDS: readonly PartId[] = ["wheel", "belt", "battery", "cover"]
 // rotation：はめられる向き（度）。initial：拾ったときの向き。depends：先に付けておく部品。where：見つけた場所（文に使う）
 type PartDef = { name: string; pos: Point; rotation: number; initial: number; depends: readonly PartId[]; hint: string; where: string };
 export const PARTS: Record<PartId, PartDef> = {
-  wheel: { name: "後輪", pos: { x: 1050, y: 870 }, rotation: 0, initial: 0, depends: [], hint: "まず足元を安定させよう。丸い車軸へ。", where: "階段の下" },
-  belt: { name: "駆動ベルト", pos: { x: 760, y: 680 }, rotation: 90, initial: 0, depends: ["wheel"], hint: "後輪を付けてから。長い輪を横向きに。", where: "橋のたもと" },
-  battery: { name: "バッテリー", pos: { x: 900, y: 470 }, rotation: 0, initial: 180, depends: ["belt"], hint: "駆動部分を組んでから。＋端子が上を向くように。", where: "店の並びの石畳" },
-  cover: { name: "サイドカバー", pos: { x: 1290, y: 505 }, rotation: 0, initial: 0, depends: ["wheel", "belt", "battery"], hint: "中の部品をすべて付けたら、最後に閉じよう。", where: "右の階段のそば" }
+  wheel: { name: "後輪", pos: { x: 2450, y: 157 }, rotation: 0, initial: 0, depends: [], hint: "まず足元を安定させよう。丸い車軸へ。", where: "雑貨屋の裏" },
+  belt: { name: "駆動ベルト", pos: { x: 2000, y: 157 }, rotation: 90, initial: 0, depends: ["wheel"], hint: "後輪を付けてから。長い輪を横向きに。", where: "花屋の裏" },
+  battery: { name: "バッテリー", pos: { x: 1500, y: 157 }, rotation: 0, initial: 180, depends: ["belt"], hint: "駆動部分を組んでから。＋端子が上を向くように。", where: "パン屋の裏" },
+  cover: { name: "サイドカバー", pos: { x: 1200, y: 157 }, rotation: 0, initial: 0, depends: ["wheel", "belt", "battery"], hint: "中の部品をすべて付けたら、最後に閉じよう。", where: "裏道の西のはずれ（下り道の上）" }
 };
 
 // 街の中で近づいて使える場所。hit はタップで選ぶ範囲（pos からの相対・論理座標）。
 // range は話せる（調べられる）距離で、省略すると住民と同じ TALK_RANGE
 export type PartSpotId = `part-${PartId}`;
 export type ResidentSpotId = `resident-${string}`; // 住民（#31）。住民キーごとに分ける
-export type SpotId = ResidentSpotId | "shop" | PartSpotId;
+export type SpotId = ResidentSpotId | "shop" | "bench" | PartSpotId;
 export type Spot = { id: SpotId; name: string; pos: Point; hit: Rect; range?: number };
 export const partSpotId = (id: PartId): PartSpotId => `part-${id}`;
 export const partOfSpot = (id: SpotId): PartId | null => (id.startsWith("part-") ? (id.slice(5) as PartId) : null);
 export const residentSpotId = (key: string): ResidentSpotId => `resident-${key}`;
 export const isResidentSpot = (id: SpotId): id is ResidentSpotId => id.startsWith("resident-");
 
-// スクーター修理（の店）：街の絵の左上にある作業場の前（店先に修理中のスクーターが描かれている）。pos は店先の地面（話せる距離はここから測る）、hit は店先の絵の範囲。
-// 店先は横に広い（約220）ので、話せる距離は住民より少し広い 150（店先の右端の前に立っても話せる）
-export const SHOP: Spot = { id: "shop", name: "スクーター修理", pos: { x: 600, y: 480 }, hit: { x: -110, y: -280, w: 220, h: 290 }, range: 150 };
+// スクーター修理（の店）：街の真ん中の店（店先に修理中のスクーターが描かれている）。pos は店先の地面（話せる距離はここから測る）、hit は店先の絵の範囲。
+// 店先は横に広いので、話せる距離は住民より少し広い 150（店先の右寄りの前に立っても話せる）
+export const SHOP: Spot = { id: "shop", name: "スクーター修理", pos: { x: 1460, y: 1200 }, hit: { x: -220, y: -330, w: 460, h: 300 }, range: 150 }; // hit の下の縁は店先の床まで（前の石畳はタップで歩けるように）
+// 作業台：スクーター修理の店の左の作業場（絵の作業台）。pos は作業台の前の地面、hit は作業台の絵の範囲
+export const BENCH: Spot = { id: "bench", name: "作業台", pos: { x: 730, y: 1040 }, hit: { x: -100, y: -140, w: 200, h: 110 }, range: 150 };
+// 作業台を使えるのは、依頼を受けてから直し終えるまで（受ける前・直した後は、作業台の前で短い案内だけ出す）
+export const canUseBench = (r: Repair) => r.accepted && !r.done;
 // 部品は地面に置いた印（タップの範囲は印と少し上まで）
 export const partSpot = (id: PartId): Spot => ({ id: partSpotId(id), name: PARTS[id].name, pos: PARTS[id].pos, hit: { x: -36, y: -50, w: 72, h: 70 } });
 
@@ -56,7 +61,7 @@ export function errandBadge(r: Repair): string {
   if (!r.accepted) return "スクーター修理屋で話を聞く";
   if (r.done) return "依頼：スクーター修理完了";
   const held = `依頼：部品 ${r.collected.length}/${PART_IDS.length}`;
-  return r.collected.length === PART_IDS.length ? `${held}・作業台へ` : held;
+  return r.collected.length === PART_IDS.length ? `${held}・店の左の作業台へ` : held;
 }
 
 // 操作の結果。ok でなければ状態は変えず、理由を出す（部品はなくならない）
@@ -66,7 +71,7 @@ const yes = (next: Repair, message: string): Outcome => ({ ok: true, next, messa
 
 export function accept(r: Repair): Outcome {
   if (r.accepted) return no(r, "依頼はもう受けています。");
-  return yes({ ...r, accepted: true }, "依頼を受けました。街で部品を4つ探そう。");
+  return yes({ ...r, accepted: true }, "依頼を受けました。商店の裏道で部品を4つ探して、店の左の作業台へ持っていこう。");
 }
 
 export function collect(r: Repair, id: PartId): Outcome {
@@ -115,7 +120,7 @@ export function finish(r: Repair): Outcome {
 }
 
 // スクーター修理の固定の返答。状態ごとに変わり、最後の文で使える操作（あれば）を1つ添える
-export type ShopAction = "accept" | "bench";
+export type ShopAction = "accept";
 export type Reply = { lines: readonly SampleLine[]; action?: { kind: ShopAction; label: string } };
 export function shopReply(r: Repair): Reply {
   if (!r.accepted) {
@@ -123,7 +128,7 @@ export function shopReply(r: Repair): Reply {
       lines: [
         { speaker: "resident", text: "古いスクーターを直してみない？" },
         { speaker: "resident", text: "後輪・駆動ベルト・バッテリー・サイドカバーの4つが足りなくてね。街で見かけたら集めてきてほしいんだ。" },
-        { speaker: "note", text: "集めた部品は、この店の作業台で組み立てます。" }
+        { speaker: "note", text: "部品は商店の裏道にあります。集めたら、この店の左の作業場にある作業台で組み立てます。" }
       ],
       action: { kind: "accept", label: "依頼を受ける" }
     };
@@ -141,13 +146,24 @@ export function shopReply(r: Repair): Reply {
     return {
       lines: [
         { speaker: "resident", text: `まだ足りないのは、${missing.map((id) => PARTS[id].name).join("・")}。` },
-        { speaker: "resident", text: `${missing.map((id) => PARTS[id].where).join("、")}のあたりで見かけたって話だよ。集めた分から組み立ててもいいよ。` }
-      ],
-      action: { kind: "bench", label: "作業台を開く" }
+        { speaker: "resident", text: `${missing.map((id) => PARTS[id].where).join("、")}のあたりで見かけたって話だよ。` },
+        { speaker: "note", text: "集めた分から、店の左の作業台で組み立てられます（裏道を西へ回り、左の大通りを下りると着きます）。" }
+      ]
     };
   }
-  return { lines: [{ speaker: "resident", text: "4つそろったね！ 作業台で、合う場所にはめてみよう。" }], action: { kind: "bench", label: "作業台を開く" } };
+  return {
+    lines: [
+      { speaker: "resident", text: "4つそろったね！" },
+      { speaker: "note", text: "店の左の作業台で、合う場所にはめて組み立てます（裏道を西へ回り、左の大通りを下りると着きます）。" }
+    ]
+  };
 }
+
+// 作業台を使えないとき（依頼を受ける前・直した後）に、作業台の前で出す文
+export const benchNote = (r: Repair): readonly SampleLine[] =>
+  r.done
+    ? [{ speaker: "note", text: "直したスクーターが置いてある。作業台での作業は終わりました。" }]
+    : [{ speaker: "note", text: "スクーター修理の作業台。先に、スクーター修理の店先で依頼を受けよう。" }];
 
 // 部品を調べたときの文（S10）。受け取ると持ち物に入り、街から消える
 export const partFind = (id: PartId): readonly SampleLine[] => [
@@ -158,10 +174,10 @@ export const partFind = (id: PartId): readonly SampleLine[] => [
 // #32 の会話と同じ1時間帯1回の会話枠に数える（Rails に話題 parts として送り、受け付けられたらこの文を出す）。
 // 聞けるのは依頼を受けてから修理が終わるまで。場所は直接言わず、場所の特徴で言う
 const PART_HINTS: Record<PartId, string> = {
-  wheel: "下へ降りる段のところで、丸くて黒いものが転がってるのを見たよ。",
-  belt: "水の流れる音がするほうで、細長い輪っかが落ちてたな。",
-  battery: "お店の前の石畳で、四角くて重そうな箱を見かけたよ。",
-  cover: "右のほうの、上へ続く段のそばで、板みたいなものが光ってた。"
+  wheel: "かごや樽が並ぶお店の裏で、丸くて黒いものが転がってるのを見たよ。",
+  belt: "花の香りがするお店の裏で、細長い輪っかが落ちてたな。",
+  battery: "パンの焼けるにおいがするお店の裏で、四角くて重そうな箱を見かけたよ。",
+  cover: "お店の裏の道を西へ行ききったあたりで、板みたいなものが光ってた。"
 };
 export const canAskAboutParts = (r: Repair): boolean => r.accepted && !r.done;
 // まだ見つけていない部品から、住民ごとに1つ選んでヒントを返す（住民によって違う部品を聞ける）。全部見つけたら作業台へ促す

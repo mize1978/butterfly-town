@@ -27,7 +27,7 @@ export function hitsTag(p: Point, tag?: Rect): boolean {
 export const SAMPLE_RESIDENT: SampleResident = {
   id: "sample-a",
   name: "住民A（仮）",
-  pos: { x: 1130, y: 470 }, // 祭りの通り（festival-street）の歩ける範囲の中。出現位置から右上へ少し歩いたところ
+  pos: { x: 1800, y: 1330 }, // 広場の歩ける範囲の中。出現位置から右へ少し歩いたところ
   lines: [
     { speaker: "resident", text: "こんにちは。祭りの準備で、通りが少しにぎやかになってきましたね。" },
     { speaker: "resident", text: "広場の飾りつけは、まだ人手が足りないみたいです。" },

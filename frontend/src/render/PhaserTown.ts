@@ -1,22 +1,25 @@
 // Phaser 4 で街と人物を描く。移動と衝突は Phaser の物理エンジンを使わず、共通の多角形判定（core/world.ts）で行う。
 import Phaser from "phaser";
 import { measuredRects, SPRITE_FILES, WALK_HEIGHT } from "../core/appearance";
-import type { Point } from "../core/world";
+import { RESIDENT_ART_FILES, RESIDENT_SCALE, residentArt } from "../core/resident-art";
+import { WALK_RADIUS, type Point, type Poly, type Town } from "../core/world";
 import type { Session, Tags } from "../game/session";
-import { isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize, tagBelowHud } from "../game/view-size";
+import { PHONE_QUERY, phoneViewSize, residentTagY, tagBelowHud } from "../game/view-size";
 import { flightPose } from "../game/butterfly";
+// 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
+import { ART_BASE, BG_EXT } from "../game/art";
 
-const ART_BASE = "art/";
+const MARGIN_BLEND = 40; // 余白を絵の上に重ねてなじませる高さ（論理座標。裏道より上の茂みの中だけ）
+const MARGIN_BAND = 40; // 絵の上の余白の色に使う、絵の上の端の帯の高さ（論理座標。木の茂みとカフェの屋根の上の端だけ）
 
-// 住民の立ち絵（3人とも同じ仮の絵。名札で見分ける。キャラクター素材は別のタスク）。仮の住民（名前のない一般住民）の立ち絵。出どころ・確認結果は ~/outputs/butterfly-resident-placeholder-01/REPORT.md（候補2）。
-// 足元の中央と頭頂〜足裏の大きさは画像を測った値。主人公と同じ高さ（WALK_HEIGHT）で、足元を住民の位置に合わせて描く
-const RESIDENT_ART = { key: "resident-a", footX: 560, footY: 1524, figureH: 1510 } as const;
+// 住民の立ち絵は住民ごとに別（core/resident-art.ts）。足元を住民の位置に合わせて描く
 const LABEL_GAP = 12; // 頭頂と名札の間（論理座標）
 // 名札の下端の中央（論理座標）。スクーター修理は店の上に下がっている無地の木の看板に重ね、部品は印の少し上に出す
-const SHOP_TAG = { x: 577, y: 190 } as const;
+const SHOP_TAG = { x: 1500, y: 1000 } as const; // スクーターの上あたり（開始地点から見える高さ。看板の上だと画面の外になる）
+const BENCH_TAG = { x: BENCH.pos.x, y: BENCH.pos.y - 150 }; // 作業台の名札（作業台の絵の少し上）
 // スマホで情報欄に隠れるとき、スクーター修理の名札を下げてよい限度（名札の下端・店先の地面からの高さ）（#70）
 const SHOP_TAG_FLOOR = 60;
 const PART_TAG_GAP = 40;
@@ -24,6 +27,11 @@ const PART_TAG_GAP = 40;
 const NAME_PX = 12;
 const GREET_PX = 12;
 const GREET_MS = 2200; // 近づいた瞬間から、あいさつを出しておく時間（最後の 300ms で消えていく）
+// 開発サーバーだけの確認用（本番のビルドでは import.meta.env.DEV が false になり、何もしない）。
+// ?at=x,y …人物をその地点に立たせて始める／?feet …移動座標（sim.pos）に十字と足元の円（半径 WALK_RADIUS）を描く
+const DEV_PARAMS = import.meta.env.DEV ? new URLSearchParams(window.location.search) : null;
+const DEV_AT = DEV_PARAMS?.get("at")?.split(",").map(Number);
+const DEV_FEET = DEV_PARAMS?.has("feet") ?? false;
 
 type Tag = { box: Phaser.GameObjects.Container; label: Phaser.GameObjects.Text; plate: Phaser.GameObjects.Graphics };
 
@@ -37,6 +45,7 @@ class TownScene extends Phaser.Scene {
   private ring!: Phaser.GameObjects.Graphics;
   private residents = new Map<ResidentSpotId, Phaser.GameObjects.Container>(); // 街の絵の上にいる住民（#31）
   private shownResidents: readonly PlacedResident[] | null = null; // 描いている住民の並び（Session が置き直したら描き直す）
+  private feet: Phaser.GameObjects.Graphics | null = null; // 開発用：移動座標の印（?feet）
   private tags = new Map<SpotId, Tag>(); // 名札（人物より手前の層に置き、主人公に隠れないようにする）
   private greet: Tag | null = null; // 体験見本：近づくと住民の名札の上に出す「あ、こんにちは！」（名前とは別に出す）
   private parts = new Map<PartId, Phaser.GameObjects.Container>(); // 部品の印。依頼を受けてから拾うまでの間だけ見せる
@@ -53,11 +62,12 @@ class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
   init(data: SceneData) { this.hooks = data; this.session = data.session; }
 
-  private files() { return [this.session.town.background, ...SPRITE_FILES, RESIDENT_ART.key]; }
+  private files() { return [this.session.town.background, ...SPRITE_FILES, ...RESIDENT_ART_FILES]; }
+  private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : "png"}`; }
 
   preload() {
-    this.load.on("loaderror", (f: Phaser.Loader.File) => this.fail(`素材の読み込みに失敗：${f.key}.png`));
-    for (const name of this.files()) this.load.image(name, `${ART_BASE}${name}.png`);
+    this.load.on("loaderror", (f: Phaser.Loader.File) => this.fail(`素材の読み込みに失敗：${this.fileName(f.key)}`));
+    for (const name of this.files()) this.load.image(name, `${ART_BASE}${this.fileName(name)}`);
   }
 
   private fail(message: string) {
@@ -69,15 +79,18 @@ class TownScene extends Phaser.Scene {
   create() {
     // 開発サーバーは存在しないファイルに index.html を返すため、loaderror にならず画像として読めないことがある
     const missing = this.files().filter((n) => !this.textures.exists(n));
-    if (missing.length) this.fail(`素材の読み込みに失敗：${missing.map((n) => `${n}.png`).join("、")}`);
+    if (missing.length) this.fail(`素材の読み込みに失敗：${missing.map((n) => this.fileName(n)).join("、")}`);
     if (this.failed) return;
-    const { town } = this.session, { width: W, height: H } = town.size;
+    const { town } = this.session;
     // 歩行シートの各コマを m0, m1, … として登録する
     for (const key of SPRITE_FILES) {
       const tex = this.textures.get(key);
       measuredRects(key).forEach((r, i) => tex.add(`m${i}`, 0, r[0], r[1], r[2], r[3]));
     }
-    this.add.image(0, 0, town.background).setOrigin(0, 0).setDisplaySize(W, H).setDepth(0);
+    // 絵のない場所（通り・裏道・仮の建物）を先に描き、その上に背景の絵を置く（街全体の絵なら、仮の絵はすべて隠れる）
+    drawPlaceholders(this, town);
+    const bd = backdropOf(town);
+    this.add.image(bd.x, bd.y, town.background).setOrigin(0, 0).setDisplaySize(bd.width, bd.height).setDepth(0);
     for (const key of ["settle", "player"]) {
       this.sprites.set(key, {
         shadow: this.add.ellipse(0, 0, 40, 14, 0x243e35, 0.27).setDepth(1).setVisible(false),
@@ -93,6 +106,7 @@ class TownScene extends Phaser.Scene {
       this.talkIcon = this.add.graphics().setDepth(3.5).setVisible(false);
     }
     this.tags.set("shop", makeTag(this, SHOP_TAG, SHOP.name));
+    this.tags.set("bench", makeTag(this, BENCH_TAG, BENCH.name));
     // 部品の名札は地面に置いた物の札なので、人物より奥の層に描く（そばに立つと主人公が札の手前に来る）
     for (const id of PART_IDS) {
       const { pos, name } = PARTS[id];
@@ -101,11 +115,47 @@ class TownScene extends Phaser.Scene {
     }
     this.showParts();
     this.applyLook();
-    this.textures.addCanvas("foreground", makeForeground(this.textures.get(town.background).getSourceImage() as HTMLImageElement, this.session));
-    this.add.image(0, 0, "foreground").setOrigin(0, 0).setDepth(3);
+    const src = this.textures.get(town.background).getSourceImage() as HTMLImageElement;
+    // 手前に重ねる範囲（植栽・屋根の上の煙突など）は、範囲ごとに必要な大きさだけ切り抜く（絵全体の大きさで作ると、スマホで重い）
+    town.foreground.forEach((poly, i) => {
+      const f = makeForeground(src, town, poly);
+      this.textures.addCanvas(`foreground-${i}`, f.canvas);
+      this.add.image(f.x, f.y, `foreground-${i}`).setOrigin(0, 0).setDepth(3);
+    });
+    // 絵の上の余白：絵の上の端の色（木の茂み）を、ぼかして上へ続け、上ほど暗い茂みの陰にする。
+    // そのまま折り返すと上下逆の家や木が見えるので、絵の上の端の帯を小さく縮めてから、2倍ずつなめらかに引き伸ばしてぼかす
+    // （一度に大きく引き伸ばすと、ぼかしがモザイク状に見える）。絵との境目は、余白の下の端を絵の上に少し重ね、だんだん透明にしてなじませる
+    const top = town.margin?.top ?? 0;
+    if (top > 0) {
+      const H = top + MARGIN_BLEND, W = Math.ceil(bd.width / 2), h = Math.ceil(H / 2); // 半分の細かさで十分（ぼかした絵なので）
+      let m = document.createElement("canvas");
+      m.width = Math.ceil(src.width / 32); m.height = 6;
+      const smooth = (c: HTMLCanvasElement) => { const g = c.getContext("2d")!; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; return g; };
+      smooth(m).drawImage(src, 0, 0, src.width, MARGIN_BAND * (src.height / bd.height), 0, 0, m.width, m.height);
+      while (m.width < W || m.height < h) {
+        const n = document.createElement("canvas");
+        n.width = Math.min(W, m.width * 2); n.height = Math.min(h, m.height * 2);
+        smooth(n).drawImage(m, 0, 0, n.width, n.height);
+        m = n;
+      }
+      const g = m.getContext("2d")!;
+      const shade = g.createLinearGradient(0, 0, 0, h);
+      shade.addColorStop(0, "rgba(22, 36, 20, 0.9)"); shade.addColorStop(0.55, "rgba(30, 48, 26, 0.45)"); shade.addColorStop(top / H, "rgba(30, 48, 26, 0)");
+      g.fillStyle = shade; g.fillRect(0, 0, W, h);
+      const fade = g.createLinearGradient(0, 0, 0, h); // 下の端（絵に重ねる帯）をだんだん透明に
+      fade.addColorStop(0, "rgba(0,0,0,1)"); fade.addColorStop(top / H, "rgba(0,0,0,1)"); fade.addColorStop(1, "rgba(0,0,0,0)"); // 絵の上の端までは不透明（境目に線が出ない）
+      g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(0, 0, W, h);
+      this.textures.addCanvas("margin-top", m);
+      this.textures.get("margin-top").setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.add.image(bd.x, bd.y - top, "margin-top").setOrigin(0, 0).setDisplaySize(bd.width, H).setDepth(0.05);
+    }
     this.ring = this.add.graphics().setDepth(4);
     this.butterfly = makeButterfly(this).setDepth(3.8).setVisible(false); // 名札より手前・目標の輪より奥
-    this.cameras.main.setBounds(0, 0, W, H);
+    if (DEV_AT?.length === 2 && DEV_AT.every(Number.isFinite)) this.session.sim.pos = { x: DEV_AT[0], y: DEV_AT[1] };
+    if (DEV_FEET) this.feet = this.add.graphics().setDepth(5);
+    // 映す範囲の制限（街の外を映さない・上の余白だけ映す）は session.view（core/camera.ts）で行う。
+    // Phaser の setBounds も使うと、スマホの拡大表示で制限の掛け方がずれ、絵のいちばん上でタップした位置と映っている位置が食い違う
+    this.cameras.main.removeBounds();
     this.created = true;
     this.hooks.onReady();
   }
@@ -157,7 +207,7 @@ class TownScene extends Phaser.Scene {
         c.setPosition(r.pos.x, r.pos.y);
         this.tags.get(id)!.box.setPosition(at.x, at.y);
       } else {
-        this.residents.set(id, makeResident(this, r.pos));
+        this.residents.set(id, makeResident(this, r.pos, r.key));
         const tag = makeTag(this, at, r.name);
         this.tags.set(id, tag);
         if (this.created) this.styleTag(id, tag);
@@ -253,10 +303,16 @@ class TownScene extends Phaser.Scene {
   // スクーター修理の名札の位置（#70）。スマホ：街の絵に重ねた情報欄に隠れるなら、情報欄の下まで下げる。
   // 情報欄の下端（画面の px）を、いま映している範囲（Session.view）の街の座標に直して比べる。
   // PC：情報欄は重ならないので看板の位置（SHOP_TAG.y）。スマホから PC へ幅を広げたときも、ここで看板の位置に戻す
+  // 住民の名札も同じように、情報欄に隠れるなら下げる（390px で住民c の名札が「時間帯を進める」に隠れた）
   private placeShopTag() {
     const tag = this.tags.get("shop")!, s = this.session, r = this.game.canvas.getBoundingClientRect();
     const hud = this.compact && r.height > 0 && s.hudBottom > 0 ? s.view.y + ((s.hudBottom - r.top) * s.view.h) / r.height : -Infinity;
     tag.box.setY(tagBelowHud(SHOP_TAG.y, tag.label.height, hud, SHOP.pos.y - SHOP_TAG_FLOOR));
+    if (this.hooks.encounter) return; // 体験見本の住民の名札は overhead が置く
+    for (const res of s.residents) {
+      const t = this.tags.get(residentSpotId(res.key));
+      if (t) t.box.setY(residentTagY(res.pos, t.label.height, hud));
+    }
   }
 
   update(_time: number, delta: number) {
@@ -294,15 +350,20 @@ class TownScene extends Phaser.Scene {
     } else this.butterfly.setVisible(false);
     this.ring.clear();
     if (sim.target) this.ring.lineStyle(3, sim.blocked ? 0xeab86b : 0xfff9d2, 1).strokeCircle(sim.target.x, sim.target.y, 13);
+    if (this.feet) {
+      const { x, y } = sim.pos;
+      this.feet.clear().lineStyle(1.5, 0xff00ff, 1).strokeCircle(x, y, WALK_RADIUS).lineBetween(x - 20, y, x + 20, y).lineBetween(x, y - 20, x, y + 20);
+    }
   }
 }
 
 // 住民。立ち絵1枚と足元の影。前後関係は足元の y で主人公と比べて決める（update）
-function makeResident(scene: Phaser.Scene, pos: Point): Phaser.GameObjects.Container {
-  const a = RESIDENT_ART;
+// 住民ごとの立ち絵（resident-art.ts）。3人とも同じ倍率で描く
+function makeResident(scene: Phaser.Scene, pos: Point, key: string): Phaser.GameObjects.Container {
+  const a = residentArt(key);
   const shadow = scene.add.ellipse(0, -3, 40, 14, 0x243e35, 0.27);
-  const img = scene.add.image(0, 0, a.key);
-  img.setOrigin(a.footX / img.width, a.footY / img.height).setScale(WALK_HEIGHT / a.figureH);
+  const img = scene.add.image(0, 0, a.file);
+  img.setOrigin(a.footX / img.width, a.footY / img.height).setScale(RESIDENT_SCALE);
   return scene.add.container(pos.x, pos.y, [shadow, img]).setDepth(1.5);
 }
 
@@ -348,17 +409,90 @@ function makeTag(scene: Phaser.Scene, at: { x: number; y: number }, name: string
   return { box: scene.add.container(at.x, at.y, [plate, label]).setDepth(3.5), label, plate };
 }
 
-// 背景から手前の植栽だけを切り抜いた透過画像。人物の上に重ねて「植栽の奥にいる」ように見せる
-function makeForeground(bg: CanvasImageSource, s: Session): HTMLCanvasElement {
-  const { width: W, height: H } = s.town.size, c = document.createElement("canvas");
-  c.width = W; c.height = H;
+// 背景から手前の植栽・煙突などを1つの多角形の範囲だけ切り抜いた透過画像。人物の上に重ねて「その奥にいる」ように見せる。
+// 大きさは多角形を囲む四角だけ（絵全体の大きさで作ると、スマホで重い）。x, y はその四角の左上（街の座標）
+function makeForeground(bg: HTMLImageElement, town: Town, poly: Poly) {
+  const bd = backdropOf(town), xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
+  const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.ceil(Math.max(...xs)) - x); c.height = Math.max(1, Math.ceil(Math.max(...ys)) - y);
   const g = c.getContext("2d")!;
   g.beginPath();
-  s.town.foreground.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  poly.forEach(([px, py], i) => (i ? g.lineTo(px - x, py - y) : g.moveTo(px - x, py - y)));
   g.closePath();
   g.clip();
-  g.drawImage(bg, 0, 0, W, H);
-  return c;
+  // 絵の画素と街の座標の比（WebP と PNG で同じ大きさだが、念のため絵の実寸から求める）
+  const kx = bg.width / bd.width, ky = bg.height / bd.height;
+  g.drawImage(bg, (x - bd.x) * kx, (y - bd.y) * ky, c.width * kx, c.height * ky, 0, 0, c.width, c.height);
+  return { canvas: c, x, y };
+}
+
+const backdropOf = (t: Town) => t.backdrop ?? { x: 0, y: 0, width: t.size.width, height: t.size.height };
+
+// 絵がまだ無い場所の仮の絵。地面の外は屋根と植え込みの色で塗り、歩ける通り（paths）を石畳の色で描く。
+// 仮の建物は名前の札つきの箱、祭りの通りには提灯の列、場所の名前は地面に書く（どれも「仮の絵」と分かる見た目にとどめる）
+function drawPlaceholders(scene: Phaser.Scene, town: Town) {
+  const { width: W, height: H } = town.size;
+  const g = scene.add.graphics().setDepth(-1);
+  g.fillStyle(0x8d9f78, 1).fillRect(0, 0, W, H); // 植え込み・庭の色
+  for (const p of town.paths ?? []) {
+    const pts = p.map(([x, y]) => new Phaser.Math.Vector2(x, y));
+    g.fillStyle(0xe6d3ad, 1).fillPoints(pts, true).lineStyle(4, 0xb79e74, 1).strokePoints(pts, true);
+  }
+  // 石畳の目地（細い線を格子に引く。通りの範囲だけに見えるよう、通りの上に薄く重ねる）
+  const grid = scene.add.graphics().setDepth(-0.9);
+  for (const p of town.paths ?? []) {
+    const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    grid.lineStyle(1, 0xc9b38a, 0.6);
+    for (let x = Math.ceil(x0 / 40) * 40; x < x1; x += 40) grid.lineBetween(x, y0 + 4, x, y1 - 4);
+    for (let y = Math.ceil(y0 / 40) * 40; y < y1; y += 40) grid.lineBetween(x0 + 4, y, x1 - 4, y);
+  }
+  const mask = scene.make.graphics({}, false);
+  for (const p of town.paths ?? []) mask.fillStyle(0xffffff).fillPoints(p.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+  grid.setMask(mask.createGeometryMask());
+
+  const text = (x: number, y: number, s: string, size: number, color: string) =>
+    scene.add.text(x, y, s, { fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: `${size}px`, color }).setOrigin(0.5, 0.5);
+  for (const s of town.scenery ?? []) {
+    if (s.kind === "building") {
+      const [x, y, w, h] = s.rect, roof = Math.min(70, h * 0.35);
+      const b = scene.add.graphics().setDepth(-0.8);
+      b.fillStyle(0xf1e6cf, 1).fillRect(x, y, w, h).lineStyle(3, 0x8a6f4a, 1).strokeRect(x, y, w, h)
+        .fillStyle(0xc4683f, 1).fillRect(x, y, w, roof); // 屋根（瓦の色）
+      text(x + w / 2, y + roof + (h - roof) / 2, s.name, 24, "#5b4630").setDepth(-0.7);
+    } else if (s.kind === "slope") {
+      // 坂道：通りより少し濃い石の色に、上り坂の向きへ「く」の字の矢印を並べる
+      const [x, y, w, h] = s.rect, v = s.up === "n" || s.up === "s";
+      const g = scene.add.graphics().setDepth(-0.85);
+      g.fillStyle(0xd4bb8e, 1).fillRect(x, y, w, h).lineStyle(4, 0xb79e74, 1); // 両側の縁石（坂の向きに沿って引く）
+      if (v) g.lineBetween(x + 4, y, x + 4, y + h).lineBetween(x + w - 4, y, x + w - 4, y + h);
+      else g.lineBetween(x, y + 4, x + w, y + 4).lineBetween(x, y + h - 4, x + w, y + h - 4);
+      const sign = s.up === "n" || s.up === "w" ? -1 : 1, len = v ? h : w, a = 18;
+      g.lineStyle(5, 0x9c8358, 0.8);
+      for (let d = 50; d < len - 30; d += 70) {
+        const c = v ? { x: x + w / 2, y: sign < 0 ? y + h - d : y + d } : { x: sign < 0 ? x + w - d : x + d, y: y + h / 2 };
+        // 矢印の先（c）が上り坂の向き。両端は先から反対向きへ a 下がった所
+        if (v) g.lineBetween(c.x - a * 1.6, c.y - sign * a, c.x, c.y).lineBetween(c.x, c.y, c.x + a * 1.6, c.y - sign * a);
+        else g.lineBetween(c.x - sign * a, c.y - a * 1.6, c.x, c.y).lineBetween(c.x, c.y, c.x - sign * a, c.y + a * 1.6);
+      }
+      text(x + w / 2, y + h / 2, s.name, 20, "#6b5535").setDepth(-0.7).setRotation(v ? -Math.PI / 2 : 0);
+    } else if (s.kind === "lanterns") {
+      const [ax, ay] = s.from, [bx, by] = s.to, len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.floor(len / 70));
+      const l = scene.add.graphics().setDepth(-0.6);
+      l.lineStyle(2, 0x6b4a2a, 0.9).lineBetween(ax, ay, bx, by);
+      const colors = [0xe0533c, 0xf2b33d, 0xf7efe0];
+      for (let i = 0; i <= n; i++) {
+        const x = ax + ((bx - ax) * i) / n, y = ay + ((by - ay) * i) / n;
+        l.fillStyle(colors[i % 3], 1).fillEllipse(x, y + 6, 16, 20).lineStyle(1, 0x6b4a2a, 0.8).strokeEllipse(x, y + 6, 16, 20);
+      }
+    } else if (s.onArt) {
+      // 絵の上の案内札（絵と地図が違う所）。人物・植栽より手前、名札より奥
+      text(s.at[0], s.at[1], s.name, 22, "#5b4630").setBackgroundColor("rgba(251,247,236,0.92)").setPadding(10, 5, 10, 5).setDepth(3.2);
+    } else {
+      text(s.at[0], s.at[1], s.name, 20, "#7a6545").setAlpha(0.9).setDepth(-0.7);
+    }
+  }
 }
 
 // 歩く操作（本編・体験見本で共通）：短く押して離す（タップ・クリック）と、その場所まで歩いて止まる。

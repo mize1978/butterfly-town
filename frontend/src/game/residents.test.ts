@@ -74,7 +74,7 @@ describe("住民との会話の見出し（#32 までの仮）", () => {
   });
 });
 
-// ここから下は Rails が返す実際の地図（backend/config/towns/festival-street.json）の立ち位置を確かめる
+// ここから下は Rails が返す実際の地図（backend/config/towns/town-loop.json）の立ち位置を確かめる
 type Box = { x0: number; x1: number; y0: number; y1: number };
 const body = (p: { x: number; y: number }): Box => ({ x0: p.x - RESIDENT_HIT.halfW, x1: p.x + RESIDENT_HIT.halfW, y0: p.y - RESIDENT_HIT.top, y1: p.y + RESIDENT_HIT.bottom });
 const shopBox: Box = { x0: SHOP.pos.x + SHOP.hit.x, x1: SHOP.pos.x + SHOP.hit.x + SHOP.hit.w, y0: SHOP.pos.y + SHOP.hit.y, y1: SHOP.pos.y + SHOP.hit.y + SHOP.hit.h };

@@ -1,4 +1,3 @@
 node_modules/
 dist/
-# 権利条件が未確認の試作素材はリポジトリに入れない（scripts/copy-art.mjs で ~/outputs から複製）
-public/art/
+# 完成素材（public/art の14ファイル）はリポジトリに入れる（2026-12-10 みぜ承認）。高画質の原本は ~/outputs に残し、入れない

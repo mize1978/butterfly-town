@@ -93,12 +93,16 @@ describe("仮の住民に話しかけられる距離", () => {
 describe("スマホで住民をタップしたとき", () => {
   const onResident = { x: SAMPLE_RESIDENT.pos.x, y: SAMPLE_RESIDENT.pos.y - 80 };
 
-  it("住民に当たったら選ぶだけで、主人公は歩き出さない", () => {
+  // 遠くの住民をタップしたら、住民を選び、話せる距離まで歩いて止まる（タップした点へは歩かない・住民に重ならない）
+  const reached = (s: Session) => Math.hypot(s.sim.pos.x - SAMPLE_RESIDENT.pos.x, s.sim.pos.y - SAMPLE_RESIDENT.pos.y);
+
+  it("住民に当たったら選び、主人公は住民の話せる距離まで歩いて止まる", () => {
     const s = one();
     expect(s.tapSpot(onResident)).toBe(true);
-    run(s, 1);
     expect((s.selectedSpot === "resident-a")).toBe(true);
-    expect(s.sim.pos).toEqual(TOWN.spawn);
+    run(s, 6);
+    expect(reached(s)).toBeLessThanOrEqual(TALK_RANGE);
+    expect(reached(s)).toBeGreaterThan(TALK_RANGE - 30);
     expect(s.sim.target).toBeNull();
   });
 
@@ -107,14 +111,14 @@ describe("スマホで住民をタップしたとき", () => {
   const R = SAMPLE_RESIDENT.pos;
   const tag = (halfW: number, h: number) => ({ x: R.x - halfW, y: R.y - 207 - h, w: halfW * 2, h });
   for (const [label, t] of [["スマホの名札", tag(53, 27)], ["さらに広い名札", tag(76, 38)]] as const) {
-    it(`${label}：名札の中央・左端・右端のどこを押しても選べ、歩き出さない`, () => {
+    it(`${label}：名札の中央・左端・右端のどこを押しても選べ、名札の位置ではなく住民の方へ歩く`, () => {
       const midY = t.y + t.h / 2;
       for (const x of [R.x, t.x + 1, t.x + t.w - 1]) {
         const s = one();
         expect(s.tapSpot({ x, y: midY }, { "resident-a": t })).toBe(true);
-        run(s, 0.5);
-        expect(s.sim.pos).toEqual(TOWN.spawn);
-        expect(s.sim.target).toBeNull();
+        expect(s.sim.target).toEqual(R);
+        run(s, 6);
+        expect(reached(s)).toBeLessThanOrEqual(TALK_RANGE);
       }
     });
 
