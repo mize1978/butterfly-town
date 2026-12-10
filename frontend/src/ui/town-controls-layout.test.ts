@@ -56,3 +56,11 @@ describe("PC：情報の札が折り返しても、話すの列は画面に収�
     expect(tsx).toMatch(/setProperty\("--top-h"/);
   });
 });
+
+// 390px：街の情報（.town-info）はタップを街の絵へ通すため押せない設定にしていて、その中の依頼の札
+// （「地図で見る」・押すと地図を開く）まで押せなかった。依頼の札だけは押せるようにする
+describe("390px：依頼の札（地図で見る）は押せる", () => {
+  it("依頼の札は、街の情報の中でも押せる（pointer-events: auto）", () => {
+    expect(decls(narrow, ".town-info .errand-badge")).toMatch(/pointer-events:\s*auto/);
+  });
+});
