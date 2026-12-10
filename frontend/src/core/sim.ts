@@ -2,7 +2,7 @@
 import { restDistance } from "./appearance";
 import { classify, type Dir } from "./direction";
 import { WALK, type Tuning } from "./motion";
-import { DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, type Point, type Town } from "./world";
+import { DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, WALK_RADIUS, type Point, type Town } from "./world";
 
 const ARRIVE = 0.5; // goTo の目的地に着いたとみなす、止まる線からのゆとり
 const STALL = 0.5; // goTo で、目的地へ近づけないまま動き続けてよい秒数
@@ -108,6 +108,10 @@ export class Sim {
       }
       if (best) return { x: best.s.x, y: best.s.y, moved: first.moved + best.s.moved, blocked: true };
     }
+    // それでも進めないときは、進む向きの真横（左右）へ少し（足元の円の直径まで）ずれれば進む向きが空く側があれば、そちらへ寄る（ずれが小さい方から）。
+    // 細い通りの出口の角で、目的地が角の向こうのほぼ真横にあるとき（屋台の間の上の端から右の提灯の下へ、など）。経路は探さず、すぐ横だけを見る
+    const side = this.sideStep(first, ux, uy, left);
+    if (side) return { x: side.x, y: side.y, moved: first.moved + side.moved, blocked: true };
     // それでも進めないときは、目的地がわずかにずれている側の縦（横）へ寄る（細い通りの角で、目的地がほぼ真横・真上のとき）
     for (const [ax, ay] of axes) {
       if (!ax && !ay) continue;
@@ -115,5 +119,28 @@ export class Sim {
       if (s.moved > 0.01) return { x: s.x, y: s.y, moved: first.moved + s.moved, blocked: true };
     }
     return first;
+  }
+
+  // 進む向き（ux, uy）の真横へ、2 ずつ足元の円の直径までずらしてみて、そこから進む向きへ進めるか調べる。
+  // 空く側（ずれの小さい方）へ dist だけ寄る。どちらも空かなければ null
+  private sideStep(from: Point, ux: number, uy: number, dist: number) {
+    const reach = WALK_RADIUS * 2;
+    let best: { k: number; px: number; py: number } | null = null;
+    // 真横は、目的地の向きがわずかに斜めだと壁の方へ少しずつ寄っていく（細い通りの縁で止まる）ので、縦・横にそろえた向きも試す
+    const sides: [number, number][] = [];
+    for (const sgn of [1, -1]) {
+      const px = -uy * sgn, py = ux * sgn;
+      sides.push([px, py], Math.abs(px) >= Math.abs(py) ? [Math.sign(px), 0] : [0, Math.sign(py)]);
+    }
+    for (const [px, py] of sides) {
+      for (let k = 2; k <= reach && (!best || k < best.k); k += 2) {
+        const s = moveAlong(this.town, from, px, py, k);
+        if (s.moved < k - 0.01) break; // 横へも、それ以上ずれられない
+        if (!moveAlong(this.town, s, ux, uy, 2).blocked) { best = { k, px, py }; break; }
+      }
+    }
+    if (!best) return null;
+    const s = moveAlong(this.town, from, best.px, best.py, Math.min(dist, best.k));
+    return s.moved > 0.01 ? s : null;
   }
 }
