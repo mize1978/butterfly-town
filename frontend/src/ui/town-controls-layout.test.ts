@@ -46,3 +46,13 @@ describe("390px：時間帯の操作は街の絵の外に置く", () => {
     expect(decls(narrow, ".town-stage:has(.town-controls) .town-top")).toMatch(/top:\s*calc\(var\(--controls-h\)/);
   });
 });
+
+// PC：街の絵の大きさを「画面の高さ − 決め打ちの 230px」から決めていたので、情報の札が2段に折り返すと
+// 下の「話す」の列が画面の外へ押し出された（1280×800 で 37px、1920×1080 でも 3px はみ出し、ページがスクロールした）
+describe("PC：情報の札が折り返しても、話すの列は画面に収まる", () => {
+  it("街の絵の幅は、測った情報欄の高さ（--top-h）を引いた残りの高さから決める", () => {
+    const stage = decls(css, ".town-stage");
+    expect(stage).toMatch(/--stage-w:\s*min\(100%,\s*calc\(\(100dvh - \d+px - var\(--top-h/);
+    expect(tsx).toMatch(/setProperty\("--top-h"/);
+  });
+});
