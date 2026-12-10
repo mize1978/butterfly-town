@@ -127,6 +127,23 @@ describe("一周できる街の地図（街全体の絵）", () => {
     expect(walkVia(new Session(TOWN), [...CLOCKWISE].reverse())).toBeNull();
   });
 
+  // 一周の確認で届かなかった2か所（見えている石畳をタップしても、途中で止まった）。
+  // どちらも、つなぎ目の歩ける範囲が足元の円より狭く、どう歩いても通れなかった
+  it("見えている道の先へ行ける：カフェの左を上がる道と、屋台の東の広い所（つなぎ目が足元の円より狭かった）", () => {
+    const seen = reach(TOWN.spawn);
+    expect(reaches(seen, { x: 200, y: 350 }), "カフェの左を上がる道").toBe(true);
+    expect(reaches(seen, { x: 2420, y: 1500 }), "屋台の東の広い所（植え込みの右）").toBe(true);
+  });
+
+  it("届かなかった2か所を、同じ出発点から同じ所をタップして、実際に歩いて着ける", () => {
+    const a = new Session(TOWN);
+    expect(walkVia(a, [LOOP.shopFront, LOOP.bench, LOOP.leftRoad, LOOP.shopsWest])).toBeNull();
+    expect(walkVia(a, [{ x: 210, y: 270 }]), "カフェの前 → 左上の道").toBeNull();
+    const b = new Session(TOWN);
+    expect(walkVia(b, [LOOP.shopFront, LOOP.festival])).toBeNull();
+    expect(walkVia(b, [{ x: 2152, y: 1734 }]), "屋台の間 → 右の提灯の下").toBeNull();
+  });
+
   it("広場から屋台の間を通って、祭りの通りへ下りられる", () => {
     expect(walkVia(new Session(TOWN), [LOOP.shopFront, LOOP.festival, LOOP.festivalRoad])).toBeNull();
   });
