@@ -1,0 +1,58 @@
+{
+  "girl-idle-e-base.png": {
+    "sha256": "e3adf8da4d03b7c742121ec321f8ebfac88c2d7cf538b1d816776fe25a385da2",
+    "bytes": 1471126
+  },
+  "girl-idle-n-base.png": {
+    "sha256": "beddadda07bf4741b602738bcf0e9a19ea46c9fbbbf388a8adbe242c3156cbce",
+    "bytes": 1620395
+  },
+  "girl-idle-ne-base.png": {
+    "sha256": "ec88e541150f4c161843a8925b054958ed83e77a93967e8cbb2ec445591c3b26",
+    "bytes": 1541050
+  },
+  "girl-idle-s-base.png": {
+    "sha256": "d704f2c71b26a56ff159588517ad76744654ef8036110da595ed2f00e5d325c9",
+    "bytes": 1663187
+  },
+  "girl-idle-se-base.png": {
+    "sha256": "367bca7fa43e0523ab3720622b1a2174283ea70d3d3f56bd2bba17f7501ab256",
+    "bytes": 1577543
+  },
+  "girl-walk-base.png": {
+    "sha256": "74a04285a70d149c2def7154d3702a72ad6add30cbab96c2a18a9d6df445be56",
+    "bytes": 949447
+  },
+  "girl-walk-ne-base.png": {
+    "sha256": "875b4ae2cf4d5d103ee50cf7e3315b6eed51bd570a6f3177359431e484ea447f",
+    "bytes": 2078784
+  },
+  "girl-walk-s-base.png": {
+    "sha256": "e272f0d2557cd0dea49a31a88151ee38f726ddc244bcbe85bfe7148f98c79190",
+    "bytes": 1723213
+  },
+  "girl-walk-se-base.png": {
+    "sha256": "2acb13ff4c7ed5d6b928ce1e3933297ba4df977c60c4c903958fe9fa1d902843",
+    "bytes": 1998201
+  },
+  "resident-a.png": {
+    "sha256": "445c64813c89e8a2ba6180cee3360aade3edfd624b435cdd3627d034f08664fa",
+    "bytes": 462515
+  },
+  "resident-b.png": {
+    "sha256": "0e7f449ece236d9bd066cae6f130f84279aea071870748c3a07e9b214d906fdd",
+    "bytes": 711530
+  },
+  "resident-c.png": {
+    "sha256": "ee8fea80c4a793a5b93b175d385e1546020d21ba8e47e5316bb2bb725ea82d71",
+    "bytes": 484661
+  },
+  "town.png": {
+    "sha256": "68d5baebb4f5c079614f8dfa42fa392510bc85ffa65e71db56364e997fa0707b",
+    "bytes": 12624875
+  },
+  "town.webp": {
+    "sha256": "8a0795a33928fd360615e508b90696ee776563fed040ed0712be76504dd3d72a",
+    "bytes": 2294504
+  }
+}
