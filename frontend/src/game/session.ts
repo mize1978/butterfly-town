@@ -22,7 +22,7 @@ export const RESUME_GUARD = 0.35;
 export class Session {
   readonly sim: Sim;
   view: View; // いま映している範囲（描画とポインターの座標変換が毎フレーム読む）
-  private size: ViewSize = VIEW_SIZE; // 映す大きさ（PC は 1100×660 のまま。スマホは画面の形に合わせて変える）
+  private size: ViewSize = VIEW_SIZE; // 映す大きさ（PC は 1375×825。スマホは画面の形に合わせて変える）
   private paused = false;
   private readonly selection = new Selection(); // 選んでいる場所と、話せる距離にいる場所
   private readonly errand = new ErrandState(); // スクーター修理の依頼と修理の進み具合（保存しない）
