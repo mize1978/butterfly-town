@@ -1,6 +1,7 @@
 // テスト用：一周できる街の道順（論理座標＝街の絵「蝶の町、工事中の新道」の画素）。
-// 修理店の店先から右の道を上がり、商店の通り（パン屋・花屋・雑貨屋の前）の東の端から裏道へ回り、
-// 裏道（商店の裏）を西へ → 西の下り道 → 商店の通りの西 → 左の大通り → 作業場（修理店の左）→ 店先へ戻る
+// 一周：修理店の店先から右の道を上がり、商店の通り（パン屋・花屋・雑貨屋の前）を東から西へ → 左の大通り → 作業場（修理店の左）→ 店先へ戻る。
+// 裏道（商店の裏）へは、商店の通りの西の下り道からだけ上がる（2026-12-11 から。工事中の柵の左は通れない）。
+// 部品は裏道を西から東へ拾い、西の下り道へ戻って作業場へ行く
 import type { Point } from "../core/world";
 import type { Session } from "../game/session";
 
@@ -11,10 +12,10 @@ export const LOOP = {
   shopsEast: { x: 2300, y: 617 }, // 商店の通りの東（雑貨屋の前）
   shopsCorner: { x: 2580, y: 615 }, // 商店の通りの東の端（裏道へ上がる角）
   cornerEast: { x: 2700, y: 540 }, // 工事中の柵の手前の広い所
-  alleyGate: { x: 2635, y: 380 }, // 裏道の東の上り口（工事中の柵の左）
-  alleyEast: { x: 2612, y: 190 }, // 裏道の東の端（曲がり角の内側。縁石の外は花壇）
+  alleyEast: { x: 2612, y: 190 }, // 裏道の東の端（曲がり角の内側。縁石の外は花壇。この先の曲がり道は工事中の柵の上で行き止まり）
   alleyWest: { x: 1200, y: 157 }, // 裏道の西の端
-  westLane: { x: 1090, y: 420 }, // 裏道の西から商店の通りへ下りる道
+  westLane: { x: 1090, y: 420 }, // 西の下り道（商店の通りと裏道の西の端をつなぐ。裏道の入口）
+  shopsMid: { x: 1500, y: 610 }, // 商店の通りの中ほど
   shopsWest: { x: 760, y: 600 }, // 商店の通りの西（カフェの前）
   leftRoad: { x: 450, y: 800 }, // 左の大通り
   bench: { x: 730, y: 1040 }, // 作業台の前（修理店の左の作業場）
@@ -22,13 +23,14 @@ export const LOOP = {
   festivalRoad: { x: 1300, y: 2045 } // 祭りの通り（屋台の前）
 } as const satisfies Record<string, Point>;
 
-// 店先から出て一周し、店先へ戻る道順
+// 店先から出て一周し、店先へ戻る道順（裏道は通らない）
 export const CLOCKWISE: readonly Point[] = [
-  LOOP.shopFront, LOOP.plazaEast, LOOP.rightRoad, LOOP.shopsEast, LOOP.shopsCorner, LOOP.cornerEast, LOOP.alleyGate, LOOP.alleyEast,
-  LOOP.alleyWest, LOOP.westLane, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench, LOOP.shopFront
+  LOOP.shopFront, LOOP.plazaEast, LOOP.rightRoad, LOOP.shopsEast, LOOP.shopsMid, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench, LOOP.shopFront
 ];
-// 店先から裏道の東の端まで（部品を拾いに行く道）
-export const TO_ALLEY: readonly Point[] = [LOOP.plazaEast, LOOP.rightRoad, LOOP.shopsEast, LOOP.shopsCorner, LOOP.cornerEast, LOOP.alleyGate, LOOP.alleyEast];
+// 店先から裏道の西の端まで（部品を拾いに行く道）：作業場の前 → 左の大通り → 商店の通りの西 → 西の下り道 → 裏道
+export const TO_ALLEY: readonly Point[] = [LOOP.bench, LOOP.leftRoad, LOOP.shopsWest, LOOP.westLane, LOOP.alleyWest];
+// 裏道の西の端から作業場まで（部品を持って戻る道）
+export const ALLEY_TO_BENCH: readonly Point[] = [LOOP.alleyWest, LOOP.westLane, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench];
 
 const run = (s: Session, sec: number, dt = 1 / 60) => { for (let t = 0; t < sec; t += dt) s.tick(dt); };
 

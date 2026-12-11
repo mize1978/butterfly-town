@@ -9,6 +9,7 @@ export const LANDMARKS: readonly Landmark[] = [
   { name: "スクーター修理", at: SHOP.pos },
   { name: "作業台", at: BENCH.pos },
   { name: "商店（パン屋・花屋・雑貨屋）", at: { x: 1950, y: 470 } }, // 3軒の真ん中（花屋）
+  { name: "裏道の入口（西の下り道）", at: { x: 1090, y: 420 } }, // 商店の通りの西から裏道へ上がる道（裏道へはここからだけ入れる）
   { name: "祭りの通り", at: { x: 1450, y: 2045 } }, // 屋台の前の通り
   { name: "工事中の出口", at: { x: 2800, y: 330 } } // 工事中の柵（この先はまだ通れない）
 ];
@@ -19,9 +20,10 @@ export function mapPoint(town: Town, p: Point): { left: number; top: number } {
 }
 
 // 依頼の進み具合から決める「次の行き先」。開始直後に修理屋の場所が分かるよう、案内文と全体図の印（次はここ）に使う。
-// 部品そのものの場所は出さない（探す楽しみ）。部品を集める間は、部品がある商店のあたりを指す
+// 部品そのものの場所は出さない（探す楽しみ）。部品を集める間は、部品がある裏道の入口（西の下り道）を指す
+// （裏道へは西の下り道からだけ入れる。工事中の柵の左は通れない）
 export function nextStop(r: Repair): Landmark | null {
-  const name = !r.accepted ? "スクーター修理" : r.done ? null : r.collected.length === PART_IDS.length ? "作業台" : "商店（パン屋・花屋・雑貨屋）";
+  const name = !r.accepted ? "スクーター修理" : r.done ? null : r.collected.length === PART_IDS.length ? "作業台" : ALLEY_ENTRANCE;
   return name ? LANDMARKS.find((l) => l.name === name) ?? null : null;
 }
 
@@ -35,9 +37,12 @@ export function directionWord(from: Point, to: Point): string {
 // 案内文（何も選んでいない・近くに話せる相手がいないときに出す）。次の行き先の話せる距離（150）に入ったら出さない。
 // 400 以内なら「すぐそばの」、それより遠ければ「いまいる場所の」と方向を添える
 const REACH = 150, CLOSE = 400;
+const ALLEY_ENTRANCE = "裏道の入口（西の下り道）";
+const IN_ALLEY_Y = 230; // 裏道（商店の裏・y 130〜180）とその曲がり角にいるとき
 export function stopHint(here: Point, r: Repair): string | null {
   const stop = nextStop(r);
   if (!stop) return null;
+  if (stop.name === ALLEY_ENTRANCE && here.y < IN_ALLEY_Y) return null; // 裏道に入った後は、入口へ戻る案内を出さない（部品は裏道の中）
   const d = Math.hypot(stop.at.x - here.x, stop.at.y - here.y);
   if (d <= REACH) return null;
   return `次は${stop.name}：${d <= CLOSE ? "すぐそばの" : "いまいる場所の"}${directionWord(here, stop.at)}です。「地図」で場所を確かめられます。`;
