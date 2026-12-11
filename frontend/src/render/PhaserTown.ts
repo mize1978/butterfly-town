@@ -7,7 +7,7 @@ import type { Session, Tags } from "../game/session";
 import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize, residentTagY, tagBelowHud } from "../game/view-size";
+import { PHONE_QUERY, phoneViewSize, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
 import { flightPose } from "../game/butterfly";
 // 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
 import { ART_BASE, BG_EXT } from "../game/art";
@@ -244,11 +244,13 @@ class TownScene extends Phaser.Scene {
     const t = tag.label;
     t.setResolution(this.zoom);
     if (this.compact) {
-      t.setFontSize(15).setBackgroundColor("rgba(0,0,0,0)").setPadding(8, 2, 8, 2);
+      const st = tagStyle(true);
+      t.setFontSize(st.font).setBackgroundColor("rgba(0,0,0,0)").setPadding(st.padX, st.padY, st.padX, st.padY);
       tag.plate.setVisible(true);
       this.drawPlate(tag, this.session.nearSpot === id);
     } else {
-      t.setFontSize(22).setPadding(10, 4, 10, 4);
+      const st = tagStyle(false);
+      t.setFontSize(st.font).setPadding(st.padX, st.padY, st.padX, st.padY);
       tag.plate.clear().setVisible(false);
     }
   }
@@ -402,8 +404,8 @@ function makeButterfly(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
 // at は名札の下端の中央
 function makeTag(scene: Phaser.Scene, at: { x: number; y: number }, name: string): Tag {
   const label = scene.add.text(0, 0, name, {
-    fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: "22px", color: "#254b43", backgroundColor: "#fbf7ec",
-    padding: { x: 10, y: 4 }
+    fontFamily: '"Noto Sans JP", "Hiragino Sans", sans-serif', fontSize: `${tagStyle(false).font}px`, color: "#254b43", backgroundColor: "#fbf7ec",
+    padding: { x: tagStyle(false).padX, y: tagStyle(false).padY }
   }).setOrigin(0.5, 1);
   const plate = scene.add.graphics().setVisible(false); // スマホの角丸の名札（文字の後ろ）
   return { box: scene.add.container(at.x, at.y, [plate, label]).setDepth(3.5), label, plate };
@@ -558,7 +560,7 @@ function bindPointer(el: HTMLCanvasElement, s: Session, tagBounds: () => Tags): 
   };
 }
 
-// 枠の大きさから、映す大きさ（街の座標）と描く倍率を決める。PC は 1100×660・倍率1のまま。
+// 枠の大きさから、映す大きさ（街の座標）と描く倍率を決める。PC は 1375×825（camera.ts）・倍率1のまま。
 // スマホは枠と同じ形で映し、画面の点の細かさ（最大2倍）まで拡大して描く（キャンバスが粗く、小さい文字がぼやけるのを防ぐ）
 function layoutFor(host: HTMLElement, s: Session): { view: ViewSize; zoom: number; phone: boolean } {
   if (!window.matchMedia(PHONE_QUERY).matches) return { view: VIEW_SIZE, zoom: 1, phone: false };

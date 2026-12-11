@@ -303,7 +303,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
         )}
         {session && (
           <>
-            {/* 街の絵・情報・操作をひとまとまりにして画面の中央に置く（絵の縦横比は 1100×660 のまま） */}
+            {/* 街の絵・情報・操作をひとまとまりにして画面の中央に置く（絵の縦横比は 1375×825＝5:3 のまま） */}
             <div className="town-stage" inert={overlay !== null}>
               <div className="town-top" ref={topBar}>
               <div className="town-info" aria-label="街の情報">

@@ -28,7 +28,7 @@ describe("スマホで映す範囲", () => {
 });
 
 describe("映す大きさを変えたとき", () => {
-  it("PC の大きさは何も渡さなければ今までどおり 1100×660", () => {
+  it("PC の大きさは何も渡さなければ VIEW_SIZE（1375×825）", () => {
     const s = new Session(TOWN);
     expect(s.view).toEqual(viewTarget(TOWN, TOWN.spawn));
     expect([s.view.w, s.view.h]).toEqual([Math.min(VIEW_SIZE.w, TOWN.size.width), Math.min(VIEW_SIZE.h, TOWN.size.height)]);

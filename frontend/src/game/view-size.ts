@@ -1,11 +1,18 @@
 // スマホで街を映す大きさ。PC の 1100×660 を縮めて並べるのではなく、街の画面の枠（ヘッダーの下の残り）と同じ形で映す。
 // 拡大率は「最低でもこの範囲は見える」大きさから決める。縦画面では横 440 が、横画面では縦 400 が基準になり、
-// 人物（絵の上で高さ約150）と住民の名札が、縦画面では等倍ほどの大きさで見える。絵は縦横同じ倍率なので引き伸ばさない
-import type { ViewSize } from "../core/camera";
+// 絵は縦横同じ倍率なので引き伸ばさない。最低範囲は、もとの 440×400 を PC と同じく 1.25 倍（倍率 80%）に広げた（2026-12-11）
+import { VIEW_WIDEN, type ViewSize } from "../core/camera";
 import type { Point, Town } from "../core/world";
 import { WALK_HEIGHT } from "../core/appearance";
 
-export const PHONE_MIN_VIEW = { w: 440, h: 400 } as const;
+export const PHONE_MIN_VIEW = { w: 440 * VIEW_WIDEN, h: 400 * VIEW_WIDEN } as const;
+// 住民の名札・店の看板の文字と余白（街の座標）。映す範囲を広げた分だけ大きくして、画面の上では広げる前と同じ大きさにする。
+// スマホ：15px・余白 8×2、PC：22px・余白 10×4（どちらも広げる前の値）
+export function tagStyle(compact: boolean): { font: number; padX: number; padY: number } {
+  const [font, padX, padY] = compact ? [15, 8, 2] : [22, 10, 4];
+  return { font: font * VIEW_WIDEN, padX: padX * VIEW_WIDEN, padY: padY * VIEW_WIDEN };
+}
+
 // スマホとして扱う画面（CSS の街画面の切り替えと同じ条件）
 export const PHONE_QUERY = "(max-width: 640px), (max-height: 480px)";
 
