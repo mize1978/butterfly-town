@@ -29,6 +29,8 @@ export type Town = {
   places: Record<string, Place>;
   offstage: Record<string, string>; // 住民の場所のうち、街の絵の外にあるもの（家）と、その呼び方
   scenery?: readonly Scenery[];
+  // 住民の行動判断が実LLMか（#30）。Rails の ai.decisions が "llm" のときだけ true。会話の返事はいつも決まった文
+  aiDecisions?: boolean;
 };
 export type Place = { name: string; stands: Point[] };
 

@@ -4,6 +4,18 @@ import { fetchTown, parseTown, TownLoadError } from "./town";
 
 const clone = () => structuredClone(loopMap) as Record<string, unknown>;
 
+describe("住民の判断の方式（#30）", () => {
+  it("ai.decisions が llm なら、住民の行動判断はAI（aiDecisions: true）", () => {
+    expect(parseTown({ ...clone(), ai: { decisions: "llm", conversation: "fixed" } }).aiDecisions).toBe(true);
+  });
+
+  it("fixed・指定なし・知らない値は、決まった応答として扱う（AIと表示しない）", () => {
+    expect(parseTown({ ...clone(), ai: { decisions: "fixed", conversation: "fixed" } }).aiDecisions).toBe(false);
+    expect(parseTown(clone()).aiDecisions).toBe(false);
+    expect(parseTown({ ...clone(), ai: { decisions: "gpt" } }).aiDecisions).toBe(false);
+  });
+});
+
 describe("街の地図の検証（parseTown）", () => {
   it("Rails が返す地図（backend/config/towns）をそのまま受け取れる", () => {
     const t = parseTown(loopMap);

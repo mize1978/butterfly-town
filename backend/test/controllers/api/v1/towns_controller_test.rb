@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class Api::V1::TownsControllerTest < ActionDispatch::IntegrationTest
   test "街の地図の定義を JSON で返す" do
@@ -93,5 +94,19 @@ class Api::V1::TownsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     inside
+  end
+
+  # #30 画面で「住民の行動判断はAI・会話は決まった返事」を区別して出すため、いまの判断の作り手を返す
+  test "住民の判断の方式を返す：決まった応答のときは fixed、会話はいつも fixed" do
+    get "/api/v1/town"
+
+    assert_equal({ "decisions" => "fixed", "conversation" => "fixed" }, response.parsed_body["ai"])
+  end
+
+  test "住民の判断の作り手が実LLM（費用のかかる作り手）のときは decisions が llm" do
+    llm = LlmResponder.new(client: Object.new, config: LlmResponder.config)
+    ResidentResponder.stub(:default, llm) { get "/api/v1/town" }
+
+    assert_equal({ "decisions" => "llm", "conversation" => "fixed" }, response.parsed_body["ai"])
   end
 end

@@ -14,7 +14,7 @@ import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
 import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
-import { awayLine, placeResidents, talkTitle } from "../game/residents";
+import { awayLine, placeResidents, talkLabels } from "../game/residents";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
 
@@ -345,13 +345,13 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
               )}
             </div>
             {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
-            {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} />}
+            {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} aiDecisions={session.town.aiDecisions ?? false} />}
             {talking && (
-              // 住民との会話（#32）：決まった話題から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
+              // 住民との会話（#32）：決まった話題から選び、返事は決まった文。住民の行動判断が実LLM（#30）のときは、そのことを分けて書く
               // 1時間帯に会話1回。依頼を受けてから修理が終わるまでは「部品のこと」（#64・固定のヒント）も選べ、同じ1回に数える
-              <ConversationView title={talkTitle(talking.name)} speaker={talking.name} badge="決まった返事・AI未接続"
+              <ConversationView title={talkLabels(talking.name, session.town.aiDecisions ?? false).title} speaker={talking.name} badge={talkLabels(talking.name, session.town.aiDecisions ?? false).badge}
                 lines={SAMPLE_RESIDENT.lines} topics={residentTopics(talking.key)}
-                about="決まった返事です（AIの返答ではありません）。話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。"
+                about={talkLabels(talking.name, session.town.aiDecisions ?? false).about}
                 onClose={() => close(talkButton)} />
             )}
             {overlay === "shop" && (

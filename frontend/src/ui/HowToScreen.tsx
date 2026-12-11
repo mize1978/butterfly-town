@@ -1,15 +1,23 @@
+import { useEffect, useState } from "react";
+import { fetchTown } from "../api/town";
 import { Frame } from "./Frame";
 import { SAVE_NOTICE } from "./save-notice";
 
 // S25 遊び方。内容は Figma の S25 のうち確定している部分と、いま実際にできる操作だけ
-export function HowToBody() {
+// 住民の行動判断の方式（#30）。true＝実LLM・false＝決まった応答・undefined＝まだ分からない（どちらとも書かない）
+const mindLine = (aiDecisions: boolean | undefined) =>
+  aiDecisions === undefined ? ""
+    : aiDecisions ? "この試作版では、住民の行動の判断はAI（実LLM）が行い、プレイヤーとの会話の返事は決まった文です（AIではありません）。"
+    : "この試作版では、住民の判断と会話の返事は決まった応答です（AIは未接続）。";
+
+export function HowToBody({ aiDecisions }: { aiDecisions?: boolean }) {
   return (
     <>
       <dl className="howto">
         <dt>目標</dt>
         <dd>5日間×朝昼夜＝15時間帯で、街祭りを成功へ導きます。</dd>
         <dt>住民の意思</dt>
-        <dd>住民は人格・記憶・目標と、自分が見聞きしたことをもとに行動します。この試作版では、住民の判断と会話の返事は決まった応答です（AIは未接続）。</dd>
+        <dd>住民は人格・記憶・目標と、自分が見聞きしたことをもとに行動します。{mindLine(aiDecisions)}</dd>
         <dt>歩く・話す</dt>
         <dd>行きたい場所をタップ（クリック）すると、そこまで歩きます。長押しすると押している方へ歩き続け、離すと止まります。右上の「地図」（PC は M キーでも）で街全体の地図を開き、いまいる場所と修理店・作業台などを確かめられます。住民に近づいてタップすると、話題を選んで話せます。住民との会話は1時間帯に1回までで、時間帯を進めると、また話せます。</dd>
         <dt>時間を進める</dt>
@@ -25,11 +33,18 @@ export function HowToBody() {
 }
 
 export function HowToScreen({ onStart, onBack, starting = false }: { onStart: () => void; onBack: () => void; starting?: boolean }) {
+  // 街に入る前でも方式を書けるよう、地図（小さい）を読んで ai を見る。読めなければ方式は書かない
+  const [aiDecisions, setAiDecisions] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    const ac = new AbortController();
+    fetchTown(ac.signal).then((t) => setAiDecisions(t.aiDecisions ?? false)).catch(() => {});
+    return () => ac.abort();
+  }, []);
   return (
     <Frame label="遊び方">
       <main className="page">
         <h1 className="lead">小さな一手で、街に変化を</h1>
-        <HowToBody />
+        <HowToBody aiDecisions={aiDecisions} />
         <div className="actions">
           <button type="button" className="btn primary" onClick={onStart} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "ゲストで始める →"}</button>
           <button type="button" className="btn" onClick={onBack}>トップへ戻る</button>

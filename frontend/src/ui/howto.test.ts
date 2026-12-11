@@ -5,7 +5,23 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HowToBody } from "./HowToScreen";
 
-const text = renderToStaticMarkup(createElement(HowToBody)).replace(/<[^>]+>/g, " ");
+const text = renderToStaticMarkup(createElement(HowToBody, { aiDecisions: false })).replace(/<[^>]+>/g, " ");
+
+describe("遊び方の説明：住民の行動判断がAIのとき（#30）", () => {
+  const ai = renderToStaticMarkup(createElement(HowToBody, { aiDecisions: true })).replace(/<[^>]+>/g, " ");
+
+  it("住民の行動判断はAI、プレイヤーとの会話の返事は決まった文だと分けて書く", () => {
+    expect(ai).toContain("住民の行動の判断はAI（実LLM）が行い");
+    expect(ai).toContain("プレイヤーとの会話の返事は決まった文です（AIではありません）");
+    expect(ai).not.toContain("AIは未接続");
+  });
+
+  it("方式がまだ分からないときは、どちらとも書かない", () => {
+    const unknown = renderToStaticMarkup(createElement(HowToBody, { aiDecisions: undefined })).replace(/<[^>]+>/g, " ");
+    expect(unknown).not.toContain("AIは未接続");
+    expect(unknown).not.toContain("AI（実LLM）が行い");
+  });
+});
 
 describe("遊び方の説明", () => {
   it("住民の判断と会話の返事が決まった応答（AI未接続）であることを書く", () => {
