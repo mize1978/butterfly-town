@@ -6,7 +6,7 @@ import { allowed, type Town } from "../core/world";
 import { TOWN } from "../test/town";
 import { SHOP } from "./errand";
 import { RESIDENT_HIT } from "./sample-resident";
-import { awayLine, placeResidents, talkTitle } from "./residents";
+import { awayLine, placeResidents, talkLabels, talkTitle } from "./residents";
 
 // 立ち位置を自由に決めた試験用の街（広場の座標は画面で候補を見て決めるので、ここでは実際の値に依らない）
 const STANDS = { plaza: [{ x: 1000, y: 600 }, { x: 1100, y: 600 }, { x: 1200, y: 600 }], shop: [{ x: 500, y: 520 }, { x: 760, y: 520 }, { x: 820, y: 560 }] };
@@ -71,6 +71,24 @@ describe("住民との会話の見出し（#32 までの仮）", () => {
   it("選んだ住民の名前と、サンプル・AI 未接続であることを出す", () => {
     expect(talkTitle("住民a")).toBe("住民aとの会話（決まった返事・AI未接続）");
     expect(talkTitle("住民c")).toBe("住民cとの会話（決まった返事・AI未接続）");
+  });
+});
+
+describe("住民との会話の表示（#30：行動の判断と会話の返事を区別する）", () => {
+  it("決まった応答のときは、いままでと同じ表示", () => {
+    const l = talkLabels("住民a", false);
+    expect(l.title).toBe("住民aとの会話（決まった返事・AI未接続）");
+    expect(l.badge).toBe("決まった返事・AI未接続");
+    expect(l.about).toBe("決まった返事です（AIの返答ではありません）。話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。");
+  });
+
+  it("住民の行動判断がAIのときは、会話の返事は決まった文で、行動の判断はAIだと分けて書く", () => {
+    const l = talkLabels("住民a", true);
+    expect(l.title).toBe("住民aとの会話（会話は決まった返事）");
+    expect(l.badge).toBe("会話は決まった返事・行動の判断はAI");
+    expect(l.about).toContain("会話の返事は決まった文です（AIの返答ではありません）");
+    expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）はAIが行います");
+    expect(l.title + l.badge).not.toContain("AI未接続");
   });
 });
 
