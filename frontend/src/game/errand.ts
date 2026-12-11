@@ -4,7 +4,8 @@
 // 修理の決まり（部品4つ・取り付ける順番・向き）は、着せ替え×スクーター統合モック
 // （~/outputs/butterfly-wardrobe-scooter-mock-v1/mock/repair.js）と同じ。モックと違い、カバーも店でもらわず街で拾う。
 // 部品の置き場所・文は仮。スクーターに乗る機能はまだ作らない（乗れる場所は別に決める）。
-// 一周できる街では、依頼はスクーター修理の店先で受け、部品は商店の裏（裏道）で拾い、修理店の左の作業場の作業台で組み立てる
+// 一周できる街では、依頼はスクーター修理の店先で受け、部品は商店の裏（裏道）で拾い、修理店の左の作業場の作業台で組み立てる。
+// 裏道へは商店の通りの西の下り道からだけ入れる（工事中の柵の左は通れない）
 import type { Point } from "../core/world";
 import type { Rect, SampleLine } from "./sample-resident";
 
@@ -71,7 +72,7 @@ const yes = (next: Repair, message: string): Outcome => ({ ok: true, next, messa
 
 export function accept(r: Repair): Outcome {
   if (r.accepted) return no(r, "依頼はもう受けています。");
-  return yes({ ...r, accepted: true }, "依頼を受けました。商店の裏道で部品を4つ探して、店の左の作業台へ持っていこう。");
+  return yes({ ...r, accepted: true }, "依頼を受けました。商店の裏道で部品を4つ探して、店の左の作業台へ持っていこう。裏道へは、商店の通りの西の下り道から上がれる。");
 }
 
 export function collect(r: Repair, id: PartId): Outcome {
@@ -128,7 +129,7 @@ export function shopReply(r: Repair): Reply {
       lines: [
         { speaker: "resident", text: "古いスクーターを直してみない？" },
         { speaker: "resident", text: "後輪・駆動ベルト・バッテリー・サイドカバーの4つが足りなくてね。街で見かけたら集めてきてほしいんだ。" },
-        { speaker: "note", text: "部品は商店の裏道にあります。集めたら、この店の左の作業場にある作業台で組み立てます。" }
+        { speaker: "note", text: "部品は商店の裏道にあります。裏道へは、商店の通りの西の下り道から上がれます。集めたら、この店の左の作業場にある作業台で組み立てます。" }
       ],
       action: { kind: "accept", label: "依頼を受ける" }
     };
