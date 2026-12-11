@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
-import { LOOP, TO_ALLEY, walkVia } from "../test/loop";
+import { ALLEY_TO_BENCH, TO_ALLEY, walkVia } from "../test/loop";
 import { allowed } from "../core/world";
 import {
   accept, BENCH, canAskAboutParts, collect, errandBadge, finish, missingParts, partHint, PART_IDS, PARTS, partSpot, partSpotId, partsInTown, place, restart, rotate, SHOP, shopReply, START, undo,
@@ -140,8 +140,8 @@ describe("街の中で依頼を進める", () => {
     expect(s.act(accept).ok).toBe(true);
     expect(s.spots()).toHaveLength(7);
 
-    expect(walkVia(s, TO_ALLEY)).toBeNull();
-    for (const id of [...PART_IDS].sort((a, b) => PARTS[b].pos.x - PARTS[a].pos.x)) {
+    expect(walkVia(s, TO_ALLEY)).toBeNull(); // 西の下り道から裏道へ入り、西から東へ拾う
+    for (const id of [...PART_IDS].sort((a, b) => PARTS[a].pos.x - PARTS[b].pos.x)) {
       expect(walkVia(s, [near(id)]), id).toBeNull();
       expect(s.nearSpot, id).toBe(partSpotId(id));
       expect(s.act((r) => collect(r, id)).ok).toBe(true);
@@ -149,7 +149,7 @@ describe("街の中で依頼を進める", () => {
     }
     expect(s.spots().map((p) => p.id)).toEqual(["resident-a", "shop", "bench"]);
 
-    expect(walkVia(s, [LOOP.alleyWest, LOOP.westLane, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench])).toBeNull(); // 裏道の西から下りて、左の大通りから作業場へ
+    expect(walkVia(s, ALLEY_TO_BENCH)).toBeNull(); // 裏道を西へ戻って下り、左の大通りから作業場へ
     expect(s.nearSpot).toBe("bench");
     expect(s.act((r) => ({ ok: true, next: solve(r), message: "" })).ok).toBe(true);
     expect(s.act(finish).ok).toBe(true);

@@ -1,10 +1,11 @@
 // 一周できる街：街全体の絵（蝶の町、工事中の新道・3000×2098）を地図にそのまま置き、絵に描かれた石畳だけを歩ける。
-// 修理店の店先 → 右の道 → 商店の通り → 裏道（商店の裏）→ 西の下り道 → 左の大通り → 作業場 → 店先と回れる。
-// 部品は裏道で拾い、修理店の左の作業場の作業台へ持って戻る
+// 修理店の店先 → 右の道 → 商店の通り（東から西へ）→ 左の大通り → 作業場 → 店先と回れる。
+// 裏道（商店の裏）へは商店の通りの西の下り道からだけ上がる（工事中の柵の左は通れない・2026-12-11）。
+// 部品は裏道で拾い、西の下り道へ戻って、修理店の左の作業場の作業台へ持っていく
 import { describe, expect, it } from "vitest";
 import { allowed, inside, walkableAt, type Point } from "../core/world";
 import { TOWN } from "../test/town";
-import { CLOCKWISE, LOOP, TO_ALLEY, walkVia } from "../test/loop";
+import { ALLEY_TO_BENCH, CLOCKWISE, LOOP, TO_ALLEY, walkVia } from "../test/loop";
 import { accept, BENCH, collect, PART_IDS, PARTS, SHOP } from "./errand";
 import { SAMPLE_RESIDENT } from "./sample-resident";
 import { Session } from "./session";
@@ -110,6 +111,18 @@ describe("一周できる街の地図（街全体の絵）", () => {
     expect(reaches(reach(LOOP.shopFront, right, left), LOOP.alleyEast)).toBe(false); // 両方ふさぐと行けない（近道は無い）
   });
 
+  // 工事中の柵の左支柱と商店の間（裏道の東の上り口だった所）は、柵の向こうへ抜けて見えるので通れなくした（2026-12-11）。
+  // 裏道へは商店の通りの西の下り道からだけ入る
+  it("裏道へは西の下り道からだけ入れる：西の下り道をふさぐと、柵の手前からも店先からも裏道へ行けない", () => {
+    const westLane = { x: 1000, y: 300, w: 200, h: 60 }; // 西の下り道の中ほど
+    expect(reaches(reach(LOOP.shopFront), LOOP.alleyEast), "ふさがなければ行ける").toBe(true);
+    expect(reaches(reach(LOOP.cornerEast, westLane), LOOP.alleyEast), "柵の手前から").toBe(false);
+    expect(reaches(reach(LOOP.shopFront, westLane), LOOP.alleyWest), "店先から").toBe(false);
+    for (const [name, x, y] of [["柵の左支柱と商店の間", 2638, 400], ["同じ隙間の上", 2638, 340], ["隙間の下の端", 2640, 440]] as const) {
+      expect(allowed(TOWN, x, y), name).toBe(false);
+    }
+  });
+
   it("店先の前の石畳をタップすると歩ける：店の絵のタップ範囲（会話を開く）が、立てる石畳にかからない", () => {
     const s = new Session(TOWN), h = SHOP.hit;
     for (let x = SHOP.pos.x + h.x; x <= SHOP.pos.x + h.x + h.w; x += 4) {
@@ -166,9 +179,9 @@ describe("商店の裏で部品を拾い、作業台へ戻る", () => {
     expect(s.nearSpot).toBe("shop");
     expect(s.act(accept).ok).toBe(true);
 
-    // 右の道から裏道へ回り、東から西へ拾っていく
+    // 左の大通りから西の下り道を上がって裏道へ入り、西から東へ拾っていく
     expect(walkVia(s, TO_ALLEY)).toBeNull();
-    const order = [...PART_IDS].sort((a, b) => PARTS[b].pos.x - PARTS[a].pos.x);
+    const order = [...PART_IDS].sort((a, b) => PARTS[a].pos.x - PARTS[b].pos.x);
     for (const id of order) {
       expect(walkVia(s, [{ x: PARTS[id].pos.x + 30, y: PARTS[id].pos.y }]), id).toBeNull();
       expect(s.nearSpot, id).toBe(`part-${id}`);
@@ -176,8 +189,8 @@ describe("商店の裏で部品を拾い、作業台へ戻る", () => {
     }
     expect(s.repair.collected).toHaveLength(4);
 
-    // 裏道の西から下りて、左の大通りから作業場へ
-    expect(walkVia(s, [LOOP.alleyWest, LOOP.westLane, LOOP.shopsWest, LOOP.leftRoad, LOOP.bench])).toBeNull();
+    // 裏道を西へ戻り、西の下り道から下りて、左の大通りから作業場へ
+    expect(walkVia(s, ALLEY_TO_BENCH)).toBeNull();
     expect(s.nearSpot).toBe("bench");
     expect(walkVia(s, [LOOP.shopFront])).toBeNull();
     expect(s.nearSpot).toBe("shop");

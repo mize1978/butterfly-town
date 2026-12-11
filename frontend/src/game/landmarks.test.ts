@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import { allowed, walkableAt } from "../core/world";
 import { TOWN } from "../test/town";
 import { accept, BENCH, collect, PART_IDS, PARTS, SHOP, START } from "./errand";
+import { LOOP } from "../test/loop";
 import { directionWord, LANDMARKS, mapPoint, nextStop, stopHint } from "./landmarks";
 
 describe("全体図に出す場所", () => {
   it("修理店・作業台・商店・祭りの通り・工事中の出口を出し、部品は出さない", () => {
-    expect(LANDMARKS.map((l) => l.name)).toEqual(["スクーター修理", "作業台", "商店（パン屋・花屋・雑貨屋）", "祭りの通り", "工事中の出口"]);
+    expect(LANDMARKS.map((l) => l.name)).toEqual(["スクーター修理", "作業台", "商店（パン屋・花屋・雑貨屋）", "裏道の入口（西の下り道）", "祭りの通り", "工事中の出口"]);
     for (const id of PART_IDS) {
       expect(LANDMARKS.some((l) => l.name.includes(PARTS[id].name)), id).toBe(false);
       for (const l of LANDMARKS) expect(Math.hypot(l.at.x - PARTS[id].pos.x, l.at.y - PARTS[id].pos.y), `${l.name}・${id}`).toBeGreaterThan(150);
@@ -36,10 +37,15 @@ describe("全体図に出す場所", () => {
 
 // 開始直後に修理屋の場所が分かるように：依頼の進み具合から「次の行き先」を決め、案内文と地図の印に使う
 describe("次の行き先（nextStop）と、その方向（directionWord）", () => {
-  it("依頼を受ける前は修理屋、部品を集める間は商店、4つそろったら作業台、直した後は無し", () => {
+  // 裏道へは商店の通りの西の下り道からだけ入れる（2026-12-11）。部品を集める間は、その入口を指す
+  it("依頼を受ける前は修理屋、部品を集める間は裏道の入口（西の下り道）、4つそろったら作業台、直した後は無し", () => {
     expect(nextStop(START)?.name).toBe("スクーター修理");
     const taken = accept(START).next;
-    expect(nextStop(taken)?.name).toBe("商店（パン屋・花屋・雑貨屋）");
+    expect(nextStop(taken)?.name).toBe("裏道の入口（西の下り道）");
+    expect(nextStop(taken)?.at).toEqual(LOOP.westLane);
+    // 裏道に入った後は、入口へ戻るような案内を出さない（部品は裏道の中にある）
+    expect(stopHint({ x: 1800, y: 157 }, taken)).toBeNull();
+    expect(stopHint(LOOP.shopFront, taken)).toMatch(/^次は裏道の入口（西の下り道）：/);
     const all = PART_IDS.reduce((r, id) => collect(r, id).next, taken);
     expect(nextStop(all)?.name).toBe("作業台");
     expect(nextStop({ ...all, done: true })).toBeNull();
