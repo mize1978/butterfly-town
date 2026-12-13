@@ -581,6 +581,37 @@ PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）
 
 どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。同じコミットの main の CI（[run 47844017234](https://github.com/mize1978/butterfly-town/actions/runs/47844017234)）も成功し、成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
 
+## 開発の決まり
+
+### コミットメッセージ（Conventional Commits・2026-12-13 から）
+
+2026-12-13 以降のコミットは、[Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/) の形にそろえます（それより前のコミットは書き直しません）。
+
+```
+<種類>(<範囲・省略可>): <何をしたか（日本語）>（#Issue番号）
+```
+
+| 種類 | 使うとき |
+| --- | --- |
+| `feat` | 遊び方・画面・API に新しくできることを足す |
+| `fix` | 不具合を直す |
+| `test` | テストだけを足す・直す（直す前に落ちる再現テストを先に入れるときも） |
+| `refactor` | 動きを変えずにコードを整理する |
+| `docs` | README・コメントなど文書だけを変える |
+| `chore` / `ci` / `build` | 依存・CI・ビルドの設定を変える |
+
+範囲は、必要なときだけ `backend`・`frontend`・`build` などを書きます。例：`feat(backend): 会話の返事を実LLMで作れるようにし、AI予算を通す（#32）`
+
+### PR
+
+- 本文に「何を変えたか」「なぜ」「確かめたこと」「まだのこと」を書きます。
+- 対応する Issue を `Closes #番号` で結びます。本番で確かめるまで閉じないものは `Refs #番号` にします。
+- 1つの PR は、目安として2〜10コミットにします（再現テスト → 修正 → 文書、のように分ける）。
+
+### RuboCop
+
+Rails 標準の規則（`rubocop-rails-omakase`）をそのまま使います（`backend/.rubocop.yml`）。規則は、具体的に困ったことがあったときだけ、理由を書いて変えます。
+
 ## MVPの実装状況（2026-12-11）
 
 2026-12-11 の main（`189fa3f`）の状態です（カバレッジは 2026-12-07 に `c2bb6f0` で測定）。「実装済み」は main に入り、自動テストとCIで確かめたものだけを書いています（本番で確かめたという意味ではありません）。本番への反映は「公開版（試作）」を見てください。
