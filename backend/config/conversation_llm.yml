@@ -1,0 +1,11 @@
+# 住民との会話の返事を実LLM で作る（#32）。使うのは CONVERSATION_RESPONDER=llm のときだけ
+# API キーは環境変数 ANTHROPIC_API_KEY だけに置く（このファイルには書かない）。費用は AiBudget（purpose: conversation）で数える
+model: claude-haiku-5-5        # 住民の判断（config/resident_llm.yml）と同じモデル。単価は config/ai_budget.yml
+prompt_version: v1
+max_output_tokens: 400         # 出力の上限。予約額はこれで計算する（返事は短い1〜3文）
+timeout_seconds: 15            # 1回の呼び出しを待つ上限
+count_tokens_timeout_seconds: 10
+# 自動の呼び直しはしない（予約していない費用がかかるため）。失敗したら会話を取り下げ、会話枠は使わない
+max_retries: 0
+reply_max_chars: 120           # 指示する返事の長さ
+reply_hard_limit_chars: 240    # これを超えた返事は反映しない（画面からあふれるため）
