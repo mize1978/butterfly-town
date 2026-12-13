@@ -19,7 +19,8 @@ COPY backend/config/towns/ /app/backend/config/towns/
 # RENDER_GIT_COMMIT（コミットの SHA）がビルド時に無ければ、release を付けない
 ARG VITE_SENTRY_DSN=""
 ARG RENDER_GIT_COMMIT=""
-RUN npm run art:verify && VITE_SENTRY_RELEASE="$RENDER_GIT_COMMIT" npm run build
+ENV VITE_SENTRY_RELEASE=$RENDER_GIT_COMMIT
+RUN npm run art:verify && npm run build
 
 FROM ruby:3.4.10-slim AS gems
 RUN apt-get update -qq \
