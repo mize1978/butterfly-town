@@ -610,15 +610,23 @@ PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）
 
 描画（Phaser）と画面の部品（React）は単体テストの対象外とし、数えません。
 
-### カバレッジの実測値（2026-12-07・main `c2bb6f0`）
+### カバレッジの実測値（2026-12-13・main `ba48b9f`）
+
+本リリースの作業（#104 会話の返事の実LLM化・#105 エラー監視・#106 OGP・#110 開発の決まり）を main に入れたあとに測り直しました。
 
 | 対象 | 数える範囲 | 実測（行） | 目標 | テスト |
 | --- | --- | --- | --- | --- |
-| Rails | サービス層（`app/services`） | 98.7%（455/461） | 80% | 226件成功 |
-| Rails | 全体（参考） | 99.0%（792/800）・分岐 94.1%（269/286） | なし | 同上 |
-| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 96.8%（608/628）・分岐 89.9%（588/654） | 80% | 246件成功 |
+| Rails | サービス層（`app/services`） | 99.0%（521/526） | 80% | 258件成功 |
+| Rails | 全体（参考） | 99.2%（862/869）・分岐 94.3%（299/317） | なし | 同上 |
+| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 96.3%（738/766）・分岐 89.0%（759/853） | 80% | 384件成功 |
 
-どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。同じコミットの main の CI（[run 47844017234](https://github.com/mize1978/butterfly-town/actions/runs/47844017234)）も成功し、成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
+どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。
+
+- Rails の値は、手元（Docker）と同じコミットの main の CI（[run 49071177312](https://github.com/mize1978/butterfly-town/actions/runs/49071177312)）で一致しました。
+- 画面の値は、この CI の実行のものです。手元では、通路のテスト（`festival-lanes.test.ts`）がカバレッジ付きの実行で時間切れになり、測り切れませんでした（#111。CI では 35.8秒で成功）。
+- 成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
+
+前回（2026-12-07・main `c2bb6f0`）は、Rails のサービス層 98.7%（455/461）・画面の判断の部分 96.8%（608/628）でした。
 
 ## エラー監視
 
