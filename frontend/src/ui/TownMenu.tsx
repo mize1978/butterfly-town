@@ -9,7 +9,7 @@ import { SAVE_NOTICE } from "./save-notice";
 
 type View = "main" | "howto" | "save" | "leave";
 
-export function TownMenu({ onClose, onExitToTitle, aiDecisions }: { onClose: () => void; onExitToTitle: () => void; aiDecisions?: boolean }) {
+export function TownMenu({ onClose, onExitToTitle, aiDecisions, aiConversation }: { onClose: () => void; onExitToTitle: () => void; aiDecisions?: boolean; aiConversation?: boolean }) {
   const [view, setView] = useState<View>("main");
   const panel = useRef<HTMLDivElement>(null);
 
@@ -40,7 +40,7 @@ export function TownMenu({ onClose, onExitToTitle, aiDecisions }: { onClose: () 
           </>
         )}
 
-        {view === "howto" && (<><HowToBody aiDecisions={aiDecisions} />{back}</>)}
+        {view === "howto" && (<><HowToBody aiDecisions={aiDecisions} aiConversation={aiConversation} />{back}</>)}
 
         {view === "save" && (
           <>

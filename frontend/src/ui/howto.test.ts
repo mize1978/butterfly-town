@@ -16,6 +16,13 @@ describe("遊び方の説明：住民の行動判断がAIのとき（#30）", ()
     expect(ai).not.toContain("AIは未接続");
   });
 
+  it("会話の返事もAIのとき（#32）は、両方をAIが行うと書き、「決まった文」とは書かない", () => {
+    const both = renderToStaticMarkup(createElement(HowToBody, { aiDecisions: true, aiConversation: true })).replace(/<[^>]+>/g, " ");
+    expect(both).toContain("住民の行動の判断と、プレイヤーとの会話の返事の両方をAI（実LLM）が行います");
+    expect(both).not.toContain("決まった文です");
+    expect(both).not.toContain("AIは未接続");
+  });
+
   it("方式がまだ分からないときは、どちらとも書かない", () => {
     const unknown = renderToStaticMarkup(createElement(HowToBody, { aiDecisions: undefined })).replace(/<[^>]+>/g, " ");
     expect(unknown).not.toContain("AIは未接続");

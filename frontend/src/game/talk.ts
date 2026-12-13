@@ -1,4 +1,4 @@
-// 住民との会話（#32）の画面の決まり。話題は決まった候補から選び、返事は Rails の作り手（いまは決まった返事・#30 で実LLM）が作る。
+// 住民との会話（#32）の画面の決まり。話題は決まった候補から選び、返事は Rails の作り手（決まった返事か実LLM）が作る。
 // 会話は話を聞くだけ（記憶・行動は変えない）。1時間帯に会話1回で、時間帯を進めるとまた話せる
 import type { Conversation, ConversationResult, TalkTopic } from "../api/conversation";
 import type { PlaythroughState } from "../api/playthrough";
@@ -27,6 +27,8 @@ export function talkNote(error: string | null): string {
     case "pending": return "前の会話の返事を待っています。少し待ってから話しかけてください。";
     case "stale": return "話している間に街の様子が変わったので、返事を取り消しました。もう一度話しかけられます。";
     case "finished": return "この街の時間帯は、もう終わっています。";
+    case "reply_failed": return "返事を作れませんでした。この時間帯の会話は使っていないので、もう一度話しかけられます。";
+    case "budget": return "AI の予算が足りないため、今月は返事を作れません。この時間帯の会話は使っていません。";
     default: return "話しかけられませんでした。もう一度お試しください。";
   }
 }

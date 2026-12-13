@@ -94,7 +94,8 @@ export function parseTown(body: unknown): Town {
   if (!walkableAt(town, town.spawn.x, town.spawn.y)) throw new TownLoadError("街の地図の spawn が歩ける範囲の外にあります");
   // 住民の行動判断の方式（#30）。"llm" 以外（無い・知らない値）は、AIと表示しないよう決まった応答として扱う
   const aiDecisions = isObj(body.ai) && body.ai.decisions === "llm";
-  return { ...town, places: places(body.places, town), aiDecisions };
+  const aiConversation = isObj(body.ai) && body.ai.conversation === "llm";
+  return { ...town, places: places(body.places, town), aiDecisions, aiConversation };
 }
 
 export async function fetchTown(signal?: AbortSignal): Promise<Town> {

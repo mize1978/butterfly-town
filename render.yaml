@@ -25,3 +25,5 @@ services:
         value: "5"
       # 実LLM（#30）：Render の画面で RESIDENT_RESPONDER=llm と ANTHROPIC_API_KEY を足したときだけ使う（画面には渡さない。Rails の環境変数だけに置く）。
       # 足さなければ、決まった応答（費用なし）のまま。切り替える時期はみぜが決める
+      # エラー監視（Sentry）：SENTRY_DSN（Rails）と VITE_SENTRY_DSN（画面・ビルド時に埋め込む）を Render の画面で足したときだけ送る。
+      # 足さなければ何も送らない。DSN は Sentry のプロジェクトの設定で見られる（アカウントと権限はみぜが用意する）

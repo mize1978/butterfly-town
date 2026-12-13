@@ -109,4 +109,11 @@ class Api::V1::TownsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal({ "decisions" => "llm", "conversation" => "fixed" }, response.parsed_body["ai"])
   end
+
+  test "会話の返事の作り手が実LLM のときは conversation が llm（#32）" do
+    llm = LlmConversationResponder.new(client: Object.new)
+    ConversationResponder.stub(:default, llm) { get "/api/v1/town" }
+
+    assert_equal({ "decisions" => "fixed", "conversation" => "llm" }, response.parsed_body["ai"])
+  end
 end

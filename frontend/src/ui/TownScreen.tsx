@@ -345,13 +345,13 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
               )}
             </div>
             {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
-            {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} aiDecisions={session.town.aiDecisions ?? false} />}
+            {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} aiDecisions={session.town.aiDecisions ?? false} aiConversation={session.town.aiConversation ?? false} />}
             {talking && (
               // 住民との会話（#32）：決まった話題から選び、返事は決まった文。住民の行動判断が実LLM（#30）のときは、そのことを分けて書く
               // 1時間帯に会話1回。依頼を受けてから修理が終わるまでは「部品のこと」（#64・固定のヒント）も選べ、同じ1回に数える
-              <ConversationView title={talkLabels(talking.name, session.town.aiDecisions ?? false).title} speaker={talking.name} badge={talkLabels(talking.name, session.town.aiDecisions ?? false).badge}
+              <ConversationView title={talkLabels(talking.name, session.town.aiDecisions ?? false, session.town.aiConversation ?? false).title} speaker={talking.name} badge={talkLabels(talking.name, session.town.aiDecisions ?? false, session.town.aiConversation ?? false).badge}
                 lines={SAMPLE_RESIDENT.lines} topics={residentTopics(talking.key)}
-                about={talkLabels(talking.name, session.town.aiDecisions ?? false).about}
+                about={talkLabels(talking.name, session.town.aiDecisions ?? false, session.town.aiConversation ?? false).about}
                 onClose={() => close(talkButton)} />
             )}
             {overlay === "shop" && (
