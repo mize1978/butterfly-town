@@ -581,6 +581,15 @@ PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）
 
 どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。同じコミットの main の CI（[run 47844017234](https://github.com/mize1978/butterfly-town/actions/runs/47844017234)）も成功し、成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
 
+## エラー監視
+
+本番のエラーを Sentry で受け取れるようにしています（Rails は `sentry-rails`、画面は `@sentry/react`）。
+
+- Render の環境変数に `SENTRY_DSN`（Rails）と `VITE_SENTRY_DSN`（画面。ビルド時に埋め込む）を入れたときだけ送ります。入れていなければ何も送りません（手元・テスト・CI からも送りません）。
+- 送るのは処理できなかったエラーだけです。性能の計測・画面の録画は使いません。
+- 利用者の情報・Cookie・URL のクエリ・リクエストの本文は送りません。Rails 側は Cookie と転送元の IP のヘッダーの値を伏せて送ることを、送り先を偽物にしたテストで確かめています（`test/integration/error_monitoring_test.rb`）。画面側は、既定で送る項目をすべて明示して切っています（`src/monitoring.ts`）。
+- 版（release）には、Render が入れるコミットの SHA（`RENDER_GIT_COMMIT`）を付けます。
+
 ## MVPの実装状況（2026-12-11）
 
 2026-12-11 の main（`189fa3f`）の状態です（カバレッジは 2026-12-07 に `c2bb6f0` で測定）。「実装済み」は main に入り、自動テストとCIで確かめたものだけを書いています（本番で確かめたという意味ではありません）。本番への反映は「公開版（試作）」を見てください。
