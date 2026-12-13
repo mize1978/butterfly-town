@@ -553,34 +553,6 @@ AI APIの予算は月3,000円以内とします。
 
 全体図1枚と、詳細図3枚（アカウントと引継ぎ／街の中身／時間帯とAI予算）に分けています。各テーブルの列・型・外部キー・関連線のほか、図だけでは伝わらない制約（持ち主はユーザーかゲストのどちらか一方、一意制約、引継ぎを1つのトランザクションで行うこと）と、未決定のことをまとめています。
 
-## テスト
-
-PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）で次の2つを走らせます。どちらかが失敗したPRは、mainにマージできません（mainのブランチ保護で必須にしています）。
-
-- Rails：RuboCop・Brakeman・テスト（PostgreSQLつき）
-- 画面：型チェック・テスト・ビルド
-
-### カバレッジの目標
-
-どの行がテストで通ったかを測り、結果をCIの成果物（`backend-coverage`・`frontend-coverage`）に残します。目標は次のとおりです。いまは測るだけで、目標を下回ってもCIは失敗にしません。
-
-| 対象 | 数える範囲 | 目標 |
-| --- | --- | --- |
-| Rails | サービス層（`app/services`：住民の判断の検証・時間帯の処理など） | 行カバレッジ80% |
-| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 行カバレッジ80% |
-
-描画（Phaser）と画面の部品（React）は単体テストの対象外とし、数えません。
-
-### カバレッジの実測値（2026-12-07・main `c2bb6f0`）
-
-| 対象 | 数える範囲 | 実測（行） | 目標 | テスト |
-| --- | --- | --- | --- | --- |
-| Rails | サービス層（`app/services`） | 98.7%（455/461） | 80% | 226件成功 |
-| Rails | 全体（参考） | 99.0%（792/800）・分岐 94.1%（269/286） | なし | 同上 |
-| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 96.8%（608/628）・分岐 89.9%（588/654） | 80% | 246件成功 |
-
-どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。同じコミットの main の CI（[run 47844017234](https://github.com/mize1978/butterfly-town/actions/runs/47844017234)）も成功し、成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
-
 ## 開発の決まり
 
 ### コミットメッセージ（Conventional Commits・2026-12-13 から）
@@ -611,6 +583,34 @@ PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）
 ### RuboCop
 
 Rails 標準の規則（`rubocop-rails-omakase`）をそのまま使います（`backend/.rubocop.yml`）。規則は、具体的に困ったことがあったときだけ、理由を書いて変えます。
+
+## テスト
+
+PRとmainへのpushのたびに、GitHub Actions（`.github/workflows/ci.yml`）で次の2つを走らせます。どちらかが失敗したPRは、mainにマージできません（mainのブランチ保護で必須にしています）。
+
+- Rails：RuboCop・Brakeman・テスト（PostgreSQLつき）
+- 画面：型チェック・テスト・ビルド
+
+### カバレッジの目標
+
+どの行がテストで通ったかを測り、結果をCIの成果物（`backend-coverage`・`frontend-coverage`）に残します。目標は次のとおりです。いまは測るだけで、目標を下回ってもCIは失敗にしません。
+
+| 対象 | 数える範囲 | 目標 |
+| --- | --- | --- |
+| Rails | サービス層（`app/services`：住民の判断の検証・時間帯の処理など） | 行カバレッジ80% |
+| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 行カバレッジ80% |
+
+描画（Phaser）と画面の部品（React）は単体テストの対象外とし、数えません。
+
+### カバレッジの実測値（2026-12-07・main `c2bb6f0`）
+
+| 対象 | 数える範囲 | 実測（行） | 目標 | テスト |
+| --- | --- | --- | --- | --- |
+| Rails | サービス層（`app/services`） | 98.7%（455/461） | 80% | 226件成功 |
+| Rails | 全体（参考） | 99.0%（792/800）・分岐 94.1%（269/286） | なし | 同上 |
+| 画面 | 判断の部分（`src/core`・`src/game`・`src/api`） | 96.8%（608/628）・分岐 89.9%（588/654） | 80% | 246件成功 |
+
+どちらも目標の80%を上回っています。測り方はCIと同じです（Rails：`CI=true bin/rails test` の SimpleCov、サービス層は `coverage/.resultset.json` の `app/services` から計算。画面：`npm run coverage`）。同じコミットの main の CI（[run 47844017234](https://github.com/mize1978/butterfly-town/actions/runs/47844017234)）も成功し、成果物 `backend-coverage`・`frontend-coverage` に結果が残っています。
 
 ## MVPの実装状況（2026-12-11）
 
