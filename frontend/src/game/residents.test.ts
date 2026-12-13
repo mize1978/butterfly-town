@@ -90,6 +90,23 @@ describe("住民との会話の表示（#30：行動の判断と会話の返事�
     expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）はAIが行います");
     expect(l.title + l.badge).not.toContain("AI未接続");
   });
+
+  it("会話の返事もAIのとき（#32）は、返事はAIだと書き、「会話は決まった返事」とは書かない", () => {
+    const l = talkLabels("住民a", true, true);
+    expect(l.title).toBe("住民aとの会話（返事はAI）");
+    expect(l.badge).toBe("会話の返事・行動の判断ともAI");
+    expect(l.about).toContain("会話の返事はAI（実LLM）が、この住民の性格と記憶から作ります");
+    expect(l.about).toContain("「部品のこと」の答えは決まったヒントです");
+    expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）もAIが行います");
+    expect(l.about).toContain("返事を作れなかったときは、会話の回数を使いません");
+    expect(l.title + l.badge + l.about).not.toContain("決まった返事");
+  });
+
+  it("会話の返事だけAIのときは、行動の判断は決まった応答だと書く", () => {
+    const l = talkLabels("住民a", false, true);
+    expect(l.badge).toBe("会話の返事はAI・行動の判断は決まった応答");
+    expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）は決まった応答です");
+  });
 });
 
 // ここから下は Rails が返す実際の地図（backend/config/towns/town-loop.json）の立ち位置を確かめる
