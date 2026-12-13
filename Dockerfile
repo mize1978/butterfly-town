@@ -14,7 +14,12 @@ RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 # 見本ページなど一部の画面は、街の地図（backend/config/towns）を直接読み込む
 COPY backend/config/towns/ /app/backend/config/towns/
-RUN npm run art:verify && npm run build
+# 画面のエラー監視（Sentry）。Render の環境変数は Docker のビルド引数としても渡る（render.com/docs/docker）。
+# VITE_SENTRY_DSN が無ければ監視なしでビルドする。DSN は画面に埋め込まれて公開される値（秘密ではない）。
+# RENDER_GIT_COMMIT（コミットの SHA）がビルド時に無ければ、release を付けない
+ARG VITE_SENTRY_DSN=""
+ARG RENDER_GIT_COMMIT=""
+RUN npm run art:verify && VITE_SENTRY_RELEASE="$RENDER_GIT_COMMIT" npm run build
 
 FROM ruby:3.4.10-slim AS gems
 RUN apt-get update -qq \
