@@ -41,7 +41,23 @@ export const DEAD_ZONE = 9; // 押している地点にこれより近ければ�
 export const MAX_DT = 0.05; // 1回の更新で進める時間の上限（タブの切り替えなどで時間が飛んでも壁を越えない）
 const SUB_STEP = 2;
 
+// 多角形ごとの外枠（最小・最大の x・y）。外枠の外の点は、多角形の外なので数えずに弾く（#111）。
+// 多角形は作ったあと書き換えない前提で、配列ごとに1回だけ計算して覚えておく
+const BOXES = new WeakMap<Poly, readonly [number, number, number, number]>();
+function bounds(poly: Poly): readonly [number, number, number, number] {
+  let b = BOXES.get(poly);
+  if (!b) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of poly) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    b = [x0, y0, x1, y1];
+    BOXES.set(poly, b);
+  }
+  return b;
+}
+
 export function inside(x: number, y: number, poly: Poly): boolean {
+  const [x0, y0, x1, y1] = bounds(poly);
+  if (x < x0 || x > x1 || y < y0 || y > y1) return false; // 外枠の外。下の式でも交差が数えられず外になる
   let c = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const a = poly[i], b = poly[j];
