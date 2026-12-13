@@ -38,8 +38,17 @@ export const awayLine = (r: AwayResident) => `${r.name}：${r.where}`;
 // 住民との会話の見出し（#32）。返事はいまは決まった返事で、実LLM（#30）にはまだつないでいない
 export const talkTitle = (name: string) => `${name}との会話（決まった返事・AI未接続）`;
 
-// 住民との会話の見出し・印・説明（#30）。住民の行動判断が実LLMのときも、会話の返事は決まった文なので分けて書く
-export function talkLabels(name: string, aiDecisions: boolean) {
+const TALK_ONCE = "話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。";
+
+// 住民との会話の見出し・印・説明（#30・#32）。住民の行動判断と会話の返事が、それぞれ AI か決まった文かを分けて書く
+export function talkLabels(name: string, aiDecisions: boolean, aiConversation = false) {
+  if (aiConversation) {
+    return {
+      title: `${name}との会話（返事はAI）`,
+      badge: aiDecisions ? "会話の返事・行動の判断ともAI" : "会話の返事はAI・行動の判断は決まった応答",
+      about: `会話の返事はAI（実LLM）が、この住民の性格と記憶から作ります（「部品のこと」の答えは決まったヒントです）。${aiDecisions ? "住民の行動の判断（時間帯を進めたとき）もAIが行います。" : "住民の行動の判断（時間帯を進めたとき）は決まった応答です。"}${TALK_ONCE}返事を作れなかったときは、会話の回数を使いません。`
+    };
+  }
   if (!aiDecisions) {
     return {
       title: talkTitle(name), badge: "決まった返事・AI未接続",

@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 # #32 POST /api/v1/playthrough/conversations。コントローラは受け付けと結果の返却だけ（処理は ResidentTalk）
 class Api::V1::ConversationsControllerTest < ActionDispatch::IntegrationTest
@@ -52,5 +53,23 @@ class Api::V1::ConversationsControllerTest < ActionDispatch::IntegrationTest
       post api_v1_playthrough_conversations_path, params: { resident: "a", topic: "festival", request_id: "x-1" }
     end
     assert_response :forbidden
+  end
+  # 実LLM（費用のかかる作り手）で予算が足りないときは、呼ばずに 409 の budget と再開できる時期。会話枠は使わない
+  class BillableResponder
+    def billable? = true
+    def model = "claude-haiku-5-5"
+    def estimate(_context) = [ 800, 400 ]
+    def call_billed(_context) = raise("予算が足りないときは呼ばない")
+  end
+
+  test "予算が足りず返事を作れなかったときは 409（error: budget・resume_at）で、その時間帯の会話はまだ使える" do
+    post api_v1_playthrough_path
+    month = AiBudget.default.month!
+    month.update_columns(spent_micro_yen: month.limit_micro_yen)
+    ConversationResponder.stub(:default, BillableResponder.new) { talk(resident: "a", topic: "festival", request_id: "b-1") }
+    assert_response :conflict
+    assert_equal "budget", body["error"]
+    assert_equal AiBudget.default.resume_at.iso8601, body["resume_at"]
+    assert_equal true, body.dig("state", "talk_available")
   end
 end

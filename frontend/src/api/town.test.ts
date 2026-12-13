@@ -14,6 +14,11 @@ describe("住民の判断の方式（#30）", () => {
     expect(parseTown(clone()).aiDecisions).toBe(false);
     expect(parseTown({ ...clone(), ai: { decisions: "gpt" } }).aiDecisions).toBe(false);
   });
+  it("ai.conversation が llm のときだけ、会話の返事はAI（aiConversation: true・#32）", () => {
+    expect(parseTown({ ...clone(), ai: { decisions: "llm", conversation: "llm" } }).aiConversation).toBe(true);
+    expect(parseTown({ ...clone(), ai: { decisions: "llm", conversation: "fixed" } }).aiConversation).toBe(false);
+    expect(parseTown(clone()).aiConversation).toBe(false);
+  });
 });
 
 describe("街の地図の検証（parseTown）", () => {
