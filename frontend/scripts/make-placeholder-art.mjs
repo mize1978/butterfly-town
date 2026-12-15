@@ -130,6 +130,12 @@ for (const r of Object.values(residentArt.residents)) {
   person(img, r.footX, r.footY, r.footY - r.figureH + 1, "s", null, MAN);
   outputs.push([r.file, img]);
 }
+// 仮の固定NPC（#107・ルカ・ミント・ソラ。大きさ・足元・背丈は resident-art.json の npcs と同じ）
+for (const r of Object.values(residentArt.npcs)) {
+  const [W, H] = r.canvasSize, img = image(W, H);
+  person(img, r.footX, r.footY, r.footY - r.figureH + 1, "s", null, MAN);
+  outputs.push([r.file, img]);
+}
 // 街（一周できる街・3000×2098）：歩ける石畳（walkable と paths）・手前の植栽・建物・修理屋・作業台・水路
 {
   const { width: W, height: H } = town.size, img = image(W, H, hex("#9fbf7c"));

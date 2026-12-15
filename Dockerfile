@@ -3,8 +3,8 @@
 # 2. Rails の本番用 gem だけを入れる
 # 3. ビルドした画面を Rails の public/ に置き、同じオリジンで /api と画面を配る（CORS を使わない）
 # 開発・テスト用は backend/Dockerfile.dev（Docker Compose）。
-# 素材（frontend/public/art の14ファイル）は、リポジトリに入れた完成の絵をそのまま使う（2026-12-10 から）。
-# 仮素材では埋めない。ビルドの前に art:verify で14ファイルの SHA-256 が一覧（scripts/art-manifest.json）と一致するか確かめ、
+# 素材（frontend/public/art の17ファイル。固定NPCの3枚を #107 で足した）は、リポジトリに入れた完成の絵をそのまま使う（2026-12-10 から）。
+# 仮素材では埋めない。ビルドの前に art:verify で17ファイルの SHA-256 が一覧（scripts/art-manifest.json）と一致するか確かめ、
 # 1つでも無い・違うときはビルドを失敗させる（完成の絵が欠けたまま仮素材で本番に出ないようにする）。
 
 FROM node:26.5.0-bookworm-slim AS frontend

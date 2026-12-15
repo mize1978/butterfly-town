@@ -1,4 +1,4 @@
-// 完成素材（public/art の14ファイル）が art-manifest.json の SHA-256 と一致するか確かめる。
+// 完成素材（public/art の17ファイル）が art-manifest.json の SHA-256 と一致するか確かめる。
 // 1つでも無い・違う場合は失敗する。本番のイメージ（Dockerfile）はこれを通ってからビルドするので、
 // 完成素材が欠けたまま仮素材で本番に出ることはない。
 // 使い方：npm run art:verify

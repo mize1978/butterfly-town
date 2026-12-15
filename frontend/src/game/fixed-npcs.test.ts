@@ -88,11 +88,16 @@ describe("固定NPCの置き場所（通る道と今のタップ操作をふさ�
     }
   });
 
-  it("遠くからミント・ソラを押すと、話せる距離まで歩いて止まる（勝手には開かない）。そこで押すと、その人の会話が開く", () => {
+  // 街の移動は道を探さない（押した方へまっすぐ歩く）ので、同じ通り・広場の 300px ほど離れた所から押す
+  const FROM: Record<string, Point> = { "npc-mint": { x: 1770, y: 615 }, "npc-sora": { x: 1800, y: 1560 } };
+  it("同じ通り・広場の離れた所からミント・ソラを押すと、話せる距離まで歩いて止まる（勝手には開かない）。そこで押すと、その人の会話が開く", () => {
     for (const n of TALKING_NPCS) {
       const s = withNpcs(), opened: string[] = [];
       s.onOpen = (id) => opened.push(id);
+      expect(allowed(TOWN, FROM[n.id].x, FROM[n.id].y)).toBe(true);
+      s.sim.pos = { ...FROM[n.id] };
       run(s, 0.5);
+      expect(s.nearSpot).toBeNull();
       expect(s.tapSpot({ x: n.pos.x, y: n.pos.y - 60 })).toBe(true);
       run(s, 25);
       expect(s.nearSpot, n.name).toBe(n.id);

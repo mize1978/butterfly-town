@@ -12,6 +12,7 @@ import { inReach, Selection } from "./selection";
 import type { PlacedResident } from "./residents";
 import { hitsResident, hitsTag, type Rect } from "./sample-resident";
 import { startFlight, stepFlight, type Flight } from "./butterfly";
+import { npcSpot, type TalkingNpc } from "./fixed-npcs";
 
 // 描いている名札の範囲（論理座標）。タップで選ぶ当たり判定に足す
 export type Tags = Partial<Record<SpotId, Rect>>;
@@ -36,7 +37,8 @@ export class Session {
   butterfly: Flight | null = null; // 介入で放った蝶（#65）。飛んでいる間だけ
   hudBottom = 0; // スマホで街の絵に重ねた情報欄の下端（画面の CSS px・ページの上から）。PC は 0（重ねていない）。名札を隠さないために使う（#70）
 
-  constructor(readonly town: Town, residents: readonly PlacedResident[] = []) {
+  // npcs：決まった場所に立つ固定NPC（#107）。本編の街だけが渡す（体験見本には出さない）。AI 住民とは別で、setResidents でも変わらない
+  constructor(readonly town: Town, residents: readonly PlacedResident[] = [], readonly npcs: readonly TalkingNpc[] = []) {
     this.residentList = residents;
     this.sim = new Sim(town, WALK);
     this.view = viewTarget(town, this.sim.pos);
@@ -113,7 +115,7 @@ export class Session {
   // 住民の当たり範囲は体の箱（hitsResident）なので、hit は使わない
   spots(): Spot[] {
     const rs: Spot[] = this.residentList.map((r) => ({ id: residentSpotId(r.key), name: r.name, pos: r.pos, hit: { x: 0, y: 0, w: 0, h: 0 } }));
-    return [...rs, SHOP, BENCH, ...partsInTown(this.errand.repair).map(partSpot)];
+    return [...rs, ...this.npcs.map(npcSpot), SHOP, BENCH, ...partsInTown(this.errand.repair).map(partSpot)];
   }
 
   // 話せる（調べられる）距離にいる場所。変わったときだけ subscribe の相手に知らせる（React の useSyncExternalStore 用）

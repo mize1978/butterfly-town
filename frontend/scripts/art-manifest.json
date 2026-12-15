@@ -35,6 +35,18 @@
     "sha256": "2acb13ff4c7ed5d6b928ce1e3933297ba4df977c60c4c903958fe9fa1d902843",
     "bytes": 1998201
   },
+  "npc-baker.png": {
+    "sha256": "7337bf2cc4df2e7ef0f1f67f16e181963d7a0072c03c23d36b5f51a25257febe",
+    "bytes": 365622
+  },
+  "npc-kid.png": {
+    "sha256": "8bef074b45b88efe30056e5730a007d9a8157d0e743bde19a66222ac176aa851",
+    "bytes": 236802
+  },
+  "npc-mechanic.png": {
+    "sha256": "fca7526e25ce41c878c4f1a417094dcf3aa2f206152664576d373135be4b4115",
+    "bytes": 454067
+  },
   "resident-a.png": {
     "sha256": "445c64813c89e8a2ba6180cee3360aade3edfd624b435cdd3627d034f08664fa",
     "bytes": 462515
