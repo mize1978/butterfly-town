@@ -9,7 +9,7 @@ import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, reside
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
 import { PHONE_QUERY, phoneViewSize, RESIDENT_TAG_FLOOR, RESIDENT_TAG_GAP, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
-import { flightPose } from "../game/butterfly";
+import { effectFrame, FLOCK_TONES } from "../game/butterfly";
 // 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
 import { ART_BASE, BG_EXT } from "../game/art";
 
@@ -56,7 +56,9 @@ class TownScene extends Phaser.Scene {
   private zoom = 1; // 描く倍率。PC は 1。スマホは画面の細かさに合わせて上げ、文字や絵をぼやけさせない
   private overheadK = 0; // 体験見本：頭上の表示を整えたときの「画面上の px ÷ 論理座標」（変わったときだけ整え直す）
   private talkIcon: Phaser.GameObjects.Graphics | null = null; // 体験見本：近くにいるとき、住民の名前の横に出す「話せる」吹き出しアイコン
-  private butterfly!: Phaser.GameObjects.Graphics; // 介入で放つ蝶（#65）。飛んでいる間だけ見せる
+  private flock: Phaser.GameObjects.Graphics[] = []; // 介入で放つ蝶の群れ（#65・#109）。飛んでいる間だけ見せる
+  private light!: Phaser.GameObjects.Graphics; // 介入の光（放つ光・届いたときの光の輪・光の粒の軌跡・#109）
+  private wash!: Phaser.GameObjects.Graphics; // 介入の間、画面に差す薄い金色の光（#109）
   private wasNear = false;
   private greetUntil = 0;
   created = false;
@@ -158,7 +160,9 @@ class TownScene extends Phaser.Scene {
       this.add.image(bd.x, bd.y - top, "margin-top").setOrigin(0, 0).setDisplaySize(bd.width, H).setDepth(0.05);
     }
     this.ring = this.add.graphics().setDepth(4);
-    this.butterfly = makeButterfly(this).setDepth(3.8).setVisible(false); // 名札より手前・目標の輪より奥
+    this.flock = FLOCK_TONES.map((tone) => makeButterfly(this, tone).setDepth(3.8).setVisible(false)); // 名札より手前・目標の輪より奥
+    this.light = this.add.graphics().setDepth(3.75).setBlendMode(Phaser.BlendModes.ADD); // 光は足し合わせて明るくする
+    this.wash = this.add.graphics().setDepth(3.45).setBlendMode(Phaser.BlendModes.ADD); // 人物・手前の植栽より上、名札より下
     if (DEV_AT?.length === 2 && DEV_AT.every(Number.isFinite)) this.session.sim.pos = { x: DEV_AT[0], y: DEV_AT[1] };
     if (DEV_FEET) this.feet = this.add.graphics().setDepth(5);
     // 映す範囲の制限（街の外を映さない・上の余白だけ映す）は session.view（core/camera.ts）で行う。
@@ -357,12 +361,24 @@ class TownScene extends Phaser.Scene {
       if (this.compact) this.drawPlate(tag, near);
       else tag.label.setBackgroundColor(near ? "#f3d88f" : "#fbf7ec");
     });
-    // 介入の蝶：羽の開きは横方向の倍率で表す（真上から見た羽ばたき）。向きは進む向きに合わせる
+    // 介入の蝶：羽の開きは横方向の倍率で表す（真上から見た羽ばたき）。向きは進む向きに合わせる。
+    // 群れ・光・画面の色（#109）は butterfly.ts の effectFrame が決め、ここは描くだけ
     const f = s.butterfly;
-    if (f) {
-      const p = flightPose(f);
-      this.butterfly.setVisible(true).setPosition(p.x, p.y).setRotation(p.angle + Math.PI / 2).setScale(0.2 + 0.8 * p.flap, 1).setAlpha(p.alpha);
-    } else this.butterfly.setVisible(false);
+    this.light.clear(); this.wash.clear();
+    const fr = f ? effectFrame(f) : null;
+    this.flock.forEach((g, i) => {
+      const b = fr?.flock[i];
+      if (!b || b.alpha <= 0) { g.setVisible(false); return; }
+      const k = b.scale * BIRD_SIZE; g.setVisible(true).setPosition(b.x, b.y).setRotation(b.angle + Math.PI / 2).setScale((0.2 + 0.8 * b.flap) * k, k).setAlpha(b.alpha);
+    });
+    if (fr) {
+      for (const gl of fr.glows) {
+        if (gl.ring) this.light.lineStyle(6, 0xffe08a, gl.alpha).strokeCircle(gl.x, gl.y, gl.r).lineStyle(14, 0xffc861, gl.alpha * 0.25).strokeCircle(gl.x, gl.y, gl.r);
+        else for (const k of [1, 0.7, 0.45]) this.light.fillStyle(0xffd27a, gl.alpha * 0.22).fillCircle(gl.x, gl.y, gl.r * k); // 重ねて、中ほどほど明るい柔らかい光
+      }
+      for (const p of fr.sparks) this.light.fillStyle(0xfff1b8, p.alpha).fillCircle(p.x, p.y, p.r);
+      if (fr.tint > 0) this.wash.fillStyle(0xffc96b, fr.tint).fillRect(s.view.x - 50, s.view.y - 50, s.view.w + 100, s.view.h + 100);
+    }
     this.ring.clear();
     if (sim.target) this.ring.lineStyle(3, sim.blocked ? 0xeab86b : 0xfff9d2, 1).strokeCircle(sim.target.x, sim.target.y, 13);
     if (this.feet) {
@@ -405,12 +421,17 @@ function makePart(scene: Phaser.Scene, id: PartId): Phaser.GameObjects.Container
 
 // 介入で放つ蝶（#65）。本番の絵ができるまでの仮で、上向き（頭が -y）の羽を開いた姿を描く。
 // 羽は街の暖色になじむ山吹色、縁と体は部品の印と同じ焦げ茶。羽ばたきと向きは update で倍率・回転として与える
-function makeButterfly(scene: Phaser.Scene): Phaser.GameObjects.Graphics {
+const BIRD_SIZE = 1.6; // 介入の蝶を描く大きさ（#109：1375×825 の画面でも群れが見えるように、#65 の1匹の 1.6 倍）
+
+// tone：羽の色の濃さ（0 明るい金色〜1 濃い橙・群れの1匹ずつを変える・#109）
+function makeButterfly(scene: Phaser.Scene, tone = 0): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * tone);
+  const wing = (mix(0xf6, 0xf0) << 16) | (mix(0xcf, 0xa0) << 8) | mix(0x5c, 0x48); // 明るい金色〜明るい橙（石畳の上で茶色に沈まない）
   for (const s of [-1, 1]) {
-    g.fillStyle(0xf2c14e, 1).fillEllipse(s * 10, -5, 18, 15).fillEllipse(s * 7, 7, 12, 11) // 上の羽・下の羽
+    g.fillStyle(wing, 1).fillEllipse(s * 10, -5, 18, 15).fillEllipse(s * 7, 7, 12, 11) // 上の羽・下の羽
       .fillStyle(0xfff3c4, 0.9).fillEllipse(s * 11, -6, 7, 6) // 上の羽の明るい斑
-      .lineStyle(1.5, 0x5a3d16, 0.9).strokeEllipse(s * 10, -5, 18, 15).strokeEllipse(s * 7, 7, 12, 11)
+      .lineStyle(1.5, 0x8a5a20, 0.75).strokeEllipse(s * 10, -5, 18, 15).strokeEllipse(s * 7, 7, 12, 11)
       .lineStyle(1, 0x3b2a14, 0.9).lineBetween(s * 1, -9, s * 4, -15); // 触角
   }
   return g.fillStyle(0x3b2a14, 1).fillEllipse(0, 0, 4, 18); // 体
