@@ -5,5 +5,11 @@
     "a": { "file": "resident-a", "canvasSize": [263, 886], "footX": 179, "footY": 881, "figureH": 869 },
     "b": { "file": "resident-b", "canvasSize": [413, 872], "footX": 228, "footY": 865, "figureH": 853 },
     "c": { "file": "resident-c", "canvasSize": [281, 835], "footX": 130, "footY": 826, "figureH": 814 }
+  },
+  "_npcComment": "固定NPC 3人（#107）の立ち絵。元はみぜが生成した3枚（~/outputs/butterfly-fixed-npcs-01。もやを消して人物の外枠で切り抜き、背丈をそろえたもの）。住民と同じ倍率（referenceFigureH）で描く",
+  "npcs": {
+    "mechanic": { "file": "npc-mechanic", "canvasSize": [328, 867], "footX": 125, "footY": 863, "figureH": 860 },
+    "baker": { "file": "npc-baker", "canvasSize": [213, 852], "footX": 91, "footY": 848, "figureH": 845 },
+    "kid": { "file": "npc-kid", "canvasSize": [205, 617], "footX": 96, "footY": 613, "figureH": 610 }
   }
 }

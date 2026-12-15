@@ -11,4 +11,9 @@ export function residentArt(key: string): ResidentArt { return TABLE[key] ?? TAB
 export const RESIDENT_ART_FILES = Object.values(TABLE).map((a) => a.file);
 // 3人とも同じ倍率（基準の背丈 referenceFigureH を主人公の高さにそろえる）。元の絵の背丈の違いはそのまま残る
 export const RESIDENT_SCALE = WALK_HEIGHT / art.referenceFigureH;
+// 固定NPC 3人（#107）の絵。住民と同じ倍率で描く（子どものソラは背が低い）
+const NPC_TABLE = art.npcs as unknown as Record<string, ResidentArt>;
+export const npcArt = (key: string): ResidentArt => NPC_TABLE[key];
+export const NPC_ART_FILES = Object.values(NPC_TABLE).map((a) => a.file);
+export const npcHeight = (key: string): number => npcArt(key).figureH * RESIDENT_SCALE;
 export function residentHeight(key: string): number { return residentArt(key).figureH * RESIDENT_SCALE; }

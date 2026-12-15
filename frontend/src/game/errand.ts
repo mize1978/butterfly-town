@@ -25,12 +25,14 @@ export const PARTS: Record<PartId, PartDef> = {
 // range は話せる（調べられる）距離で、省略すると住民と同じ TALK_RANGE
 export type PartSpotId = `part-${PartId}`;
 export type ResidentSpotId = `resident-${string}`; // 住民（#31）。住民キーごとに分ける
-export type SpotId = ResidentSpotId | "shop" | "bench" | PartSpotId;
+export type NpcSpotId = `npc-${string}`; // 固定NPC（#107）。決まったセリフで話し、AI 住民には入らない
+export type SpotId = ResidentSpotId | NpcSpotId | "shop" | "bench" | PartSpotId;
 export type Spot = { id: SpotId; name: string; pos: Point; hit: Rect; range?: number };
 export const partSpotId = (id: PartId): PartSpotId => `part-${id}`;
 export const partOfSpot = (id: SpotId): PartId | null => (id.startsWith("part-") ? (id.slice(5) as PartId) : null);
 export const residentSpotId = (key: string): ResidentSpotId => `resident-${key}`;
 export const isResidentSpot = (id: SpotId): id is ResidentSpotId => id.startsWith("resident-");
+export const isNpcSpot = (id: SpotId): id is NpcSpotId => id.startsWith("npc-");
 
 // スクーター修理（の店）：街の真ん中の店（店先に修理中のスクーターが描かれている）。pos は店先の地面（話せる距離はここから測る）、hit は店先の絵の範囲。
 // 店先は横に広いので、話せる距離は住民より少し広い 150（店先の右寄りの前に立っても話せる）
@@ -120,15 +122,15 @@ export function finish(r: Repair): Outcome {
   return yes({ ...r, done: true }, "エンジンがかかった！ スクーターが直りました。");
 }
 
-// スクーター修理の固定の返答。状態ごとに変わり、最後の文で使える操作（あれば）を1つ添える
+// スクーター修理の固定の返答（話すのは整備士のルカ・#107。口数は少ないが、頼まれたことは最後までやる人の口調）。状態ごとに変わり、最後の文で使える操作（あれば）を1つ添える
 export type ShopAction = "accept";
 export type Reply = { lines: readonly SampleLine[]; action?: { kind: ShopAction; label: string } };
 export function shopReply(r: Repair): Reply {
   if (!r.accepted) {
     return {
       lines: [
-        { speaker: "resident", text: "古いスクーターを直してみない？" },
-        { speaker: "resident", text: "後輪・駆動ベルト・バッテリー・サイドカバーの4つが足りなくてね。街で見かけたら集めてきてほしいんだ。" },
+        { speaker: "resident", text: "整備士のルカ。この古いスクーター、一緒に直してみない？" },
+        { speaker: "resident", text: "後輪・駆動ベルト・バッテリー・サイドカバー。この4つが足りなくてね。街で見かけたら、集めてきてほしい。" },
         { speaker: "note", text: "部品は商店の裏道にあります。裏道へは、商店の通りの西の下り道から上がれます。集めたら、この店の左の作業場にある作業台で組み立てます。" }
       ],
       action: { kind: "accept", label: "依頼を受ける" }
@@ -137,7 +139,7 @@ export function shopReply(r: Repair): Reply {
   if (r.done) {
     return {
       lines: [
-        { speaker: "resident", text: "いい音になったね！ 君が直したスクーターだよ。" },
+        { speaker: "resident", text: "いい音。君が直したスクーターだよ。" },
         { speaker: "note", text: "スクーターに乗る機能は、まだこの版にはありません。" }
       ]
     };
@@ -146,15 +148,15 @@ export function shopReply(r: Repair): Reply {
   if (missing.length) {
     return {
       lines: [
-        { speaker: "resident", text: `まだ足りないのは、${missing.map((id) => PARTS[id].name).join("・")}。` },
-        { speaker: "resident", text: `${missing.map((id) => PARTS[id].where).join("、")}のあたりで見かけたって話だよ。` },
+        { speaker: "resident", text: `足りないのは、あと${missing.map((id) => PARTS[id].name).join("・")}。` },
+        { speaker: "resident", text: `${missing.map((id) => PARTS[id].where).join("、")}のあたりで見かけたって話。` },
         { speaker: "note", text: "集めた分から、店の左の作業台で組み立てられます（裏道を西へ回り、左の大通りを下りると着きます）。" }
       ]
     };
   }
   return {
     lines: [
-      { speaker: "resident", text: "4つそろったね！" },
+      { speaker: "resident", text: "4つそろったね。ありがとう。" },
       { speaker: "note", text: "店の左の作業台で、合う場所にはめて組み立てます（裏道を西へ回り、左の大通りを下りると着きます）。" }
     ]
   };

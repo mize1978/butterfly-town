@@ -13,7 +13,8 @@ import { InterventionRequestId } from "../game/intervention";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
-import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isNpcSpot, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type NpcSpotId, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { LUKA, TALKING_NPCS, talkingNpc } from "../game/fixed-npcs";
 import { awayLine, placeResidents, talkLabels } from "../game/residents";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
@@ -39,12 +40,12 @@ const SLOT_IDLE: SlotView = { sending: false, error: null, note: null, last: nul
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; town: Town };
 // 住民との会話は、話している住民の id（resident-a など）で持つ。
 // bench：作業台（修理パズル）、bench-note：作業台を使えないときの短い案内（依頼を受ける前・直した後）
-type Overlay = null | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget" | PartSpotId | ResidentSpotId;
+type Overlay = null | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget" | PartSpotId | ResidentSpotId | NpcSpotId;
 const opens = (id: SpotId, r: Repair): Overlay => (id === "bench" ? (canUseBench(r) ? "bench" : "bench-note") : id);
 const FAR_NOTE_MS = 2500; // 遠くをタップしたときの案内を出しておく時間
 const FRAME_LABEL: Record<"menu" | "map" | "shop" | "bench" | "bench-note" | "budget", string> = { menu: "街・徒歩", map: "地図", shop: "スクーター修理・依頼", bench: "作業台・修理", "bench-note": "作業台", budget: "中断" };
 const frameLabel = (o: Exclude<Overlay, null>) =>
-  (isResidentSpot(o as SpotId) ? "住民との会話" : partOfSpot(o as SpotId) ? "部品の発見" : FRAME_LABEL[o as keyof typeof FRAME_LABEL]);
+  (isResidentSpot(o as SpotId) ? "住民との会話" : isNpcSpot(o as SpotId) ? "会話" : partOfSpot(o as SpotId) ? "部品の発見" : FRAME_LABEL[o as keyof typeof FRAME_LABEL]);
 
 // スクーター修理の返答を作り直す目印（状態が変わったら会話を最初から出す）
 const replyKey = (r: Repair) => (!r.accepted ? "offered" : r.done ? "done" : `collecting-${r.collected.length}`);
@@ -91,7 +92,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   }, [attempt]);
 
   const town = load.status === "ready" ? load.town : null;
-  const session = useMemo(() => (town ? new Session(town) : null), [town]);
+  const session = useMemo(() => (town ? new Session(town, [], TALKING_NPCS) : null), [town]); // 固定NPC（#107）は本編の街だけに置く
   const near = useSyncExternalStore(session?.subscribe ?? noop, () => session?.nearSpot ?? null);
   const selected = useSyncExternalStore(session?.subscribe ?? noop, () => session?.selectedSpot ?? null);
   const repair = useSyncExternalStore(session?.subscribe ?? noop, () => session?.repair ?? START);
@@ -164,7 +165,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   }, [session, overlay]);
 
   // 近くの場所の名前と、できること（部品は「調べる」、住民とスクーター修理は「話す」）
-  const nameOf = (id: SpotId) => { const p = partOfSpot(id); return p ? PARTS[p].name : id === "shop" ? SHOP.name : id === "bench" ? BENCH.name : isResidentSpot(id) ? session?.residentOf(id)?.name ?? "" : ""; };
+  const nameOf = (id: SpotId) => { const p = partOfSpot(id); return p ? PARTS[p].name : id === "shop" ? SHOP.name : id === "bench" ? BENCH.name : isResidentSpot(id) ? session?.residentOf(id)?.name ?? "" : isNpcSpot(id) ? talkingNpc(id)?.name ?? "" : ""; };
   // 部品は「調べる」、作業台は「使う」、住民とスクーター修理は「話す」
   const kind = (id: SpotId | null) => (!id ? "talk" : partOfSpot(id) ? "look" : id === "bench" ? "use" : "talk");
   const VERB = { look: "調べる", use: "使う", talk: "話す" } as const;
@@ -208,6 +209,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const goalHint = here ? stopHint(here, repair) : null; // 「次はスクーター修理：すぐそばの左上です。…」
   const reply = shopReply(repair);
   const partOpen = overlay ? partOfSpot(overlay as SpotId) : null;
+  const npcTalk = overlay && isNpcSpot(overlay as SpotId) ? talkingNpc(overlay as NpcSpotId) : null;
   const talking = overlay && isResidentSpot(overlay as SpotId) ? session?.residentOf(overlay as ResidentSpotId) ?? null : null;
 
   // 会話は何も重ねていないときだけ開く（メニューから会話へ切り替わらない）。閉じたら、開いたボタンへフォーカスを戻す。
@@ -357,9 +359,15 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             {overlay === "shop" && (
               // 返答は依頼の状態ごとに変わる。受けると、同じウィンドウで次の状態の返答を最初から出す（key で作り直す）。
               // 作業台は店の左の作業場にあるので、店先からは開かない（受けるだけ）
-              <ConversationView key={replyKey(repair)} title={`${SHOP.name}との会話`} speaker={SHOP.name} badge="固定の返答・AI未接続"
+              <ConversationView key={replyKey(repair)} title={`${SHOP.name}・${LUKA.name}との会話`} speaker={LUKA.name} badge="固定の返答・AI未接続"
                 lines={reply.lines}
                 action={reply.action && { label: reply.action.label, run: () => { session.act(accept); } }}
+                onClose={() => close(talkButton)} />
+            )}
+            {npcTalk && (
+              // 固定NPC（#107）：決まったセリフだけ。AI 住民ではないので、会話の回数を使わず、Rails にも送らない
+              <ConversationView title={`${npcTalk.role}・${npcTalk.name}との会話`} speaker={npcTalk.name} badge="決まったセリフ・AI未接続"
+                lines={npcTalk.lines} about="決まったセリフです（AIの返答ではありません）。住民の会話の回数は使いません。"
                 onClose={() => close(talkButton)} />
             )}
             {partOpen && (

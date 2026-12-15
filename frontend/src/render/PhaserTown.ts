@@ -1,13 +1,14 @@
 // Phaser 4 で街と人物を描く。移動と衝突は Phaser の物理エンジンを使わず、共通の多角形判定（core/world.ts）で行う。
 import Phaser from "phaser";
 import { measuredRects, SPRITE_FILES, WALK_HEIGHT } from "../core/appearance";
-import { RESIDENT_ART_FILES, RESIDENT_SCALE, residentArt } from "../core/resident-art";
+import { NPC_ART_FILES, npcArt, npcHeight, RESIDENT_ART_FILES, RESIDENT_SCALE, residentArt, type ResidentArt } from "../core/resident-art";
+import { LUKA, type FixedNpc } from "../game/fixed-npcs";
 import { WALK_RADIUS, type Point, type Poly, type Town } from "../core/world";
 import type { Session, Tags } from "../game/session";
 import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
 import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
+import { PHONE_QUERY, phoneViewSize, RESIDENT_TAG_FLOOR, RESIDENT_TAG_GAP, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
 import { effectFrame, FLOCK_TONES } from "../game/butterfly";
 // 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
 import { ART_BASE, BG_EXT } from "../game/art";
@@ -45,6 +46,7 @@ class TownScene extends Phaser.Scene {
   private ring!: Phaser.GameObjects.Graphics;
   private residents = new Map<ResidentSpotId, Phaser.GameObjects.Container>(); // 街の絵の上にいる住民（#31）
   private shownResidents: readonly PlacedResident[] | null = null; // 描いている住民の並び（Session が置き直したら描き直す）
+  private npcs: Phaser.GameObjects.Container[] = []; // 固定NPC（#107）。決まった場所に立ったまま動かない
   private feet: Phaser.GameObjects.Graphics | null = null; // 開発用：移動座標の印（?feet）
   private tags = new Map<SpotId, Tag>(); // 名札（人物より手前の層に置き、主人公に隠れないようにする）
   private greet: Tag | null = null; // 体験見本：近づくと住民の名札の上に出す「あ、こんにちは！」（名前とは別に出す）
@@ -64,7 +66,7 @@ class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
   init(data: SceneData) { this.hooks = data; this.session = data.session; }
 
-  private files() { return [this.session.town.background, ...SPRITE_FILES, ...RESIDENT_ART_FILES]; }
+  private files() { return [this.session.town.background, ...SPRITE_FILES, ...RESIDENT_ART_FILES, ...(this.session.npcs.length ? NPC_ART_FILES : [])]; }
   private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : "png"}`; }
 
   preload() {
@@ -106,6 +108,12 @@ class TownScene extends Phaser.Scene {
     if (this.hooks.encounter && r) {
       this.greet = makeTag(this, { x: r.pos.x, y: r.pos.y - WALK_HEIGHT - LABEL_GAP }, "あ、こんにちは！");
       this.talkIcon = this.add.graphics().setDepth(3.5).setVisible(false);
+    }
+    // 固定NPC（#107・本編の街だけ）：ルカはスクーター修理の店先に立つ（名札は店の名札。押すと店の会話）。ミント・ソラは名札を付ける
+    if (this.session.npcs.length) {
+      const all: FixedNpc[] = [LUKA, ...this.session.npcs];
+      this.npcs = all.map((n) => makeFigure(this, n.pos, npcArt(n.art)));
+      for (const n of this.session.npcs) this.tags.set(n.id, makeTag(this, { x: n.pos.x, y: n.pos.y - npcHeight(n.art) - RESIDENT_TAG_GAP }, n.name));
     }
     this.tags.set("shop", makeTag(this, SHOP_TAG, SHOP.name));
     this.tags.set("bench", makeTag(this, BENCH_TAG, BENCH.name));
@@ -319,6 +327,10 @@ class TownScene extends Phaser.Scene {
       const t = this.tags.get(residentSpotId(res.key));
       if (t) t.box.setY(residentTagY(res.pos, t.label.height, hud));
     }
+    for (const n of s.npcs) {
+      const t = this.tags.get(n.id);
+      if (t) t.box.setY(tagBelowHud(n.pos.y - npcHeight(n.art) - RESIDENT_TAG_GAP, t.label.height, hud, n.pos.y - Math.min(RESIDENT_TAG_FLOOR, npcHeight(n.art) / 2)));
+    }
   }
 
   update(_time: number, delta: number) {
@@ -340,6 +352,7 @@ class TownScene extends Phaser.Scene {
     // 住民は足元の y で前後を決める（人物より奥なら人物の後ろに描く）。話せる距離では名札を強調する
     if (this.shownResidents !== s.residents) this.syncResidents();
     this.residents.forEach((c) => c.setDepth(c.y < sim.pos.y ? 1.5 : 2.9));
+    this.npcs.forEach((c) => c.setDepth(c.y < sim.pos.y ? 1.5 : 2.9));
     if (this.shownFor !== s.repair) this.showParts();
     if (this.hooks.encounter) this.overhead(_time);
     this.placeShopTag();
@@ -378,7 +391,10 @@ class TownScene extends Phaser.Scene {
 // 住民。立ち絵1枚と足元の影。前後関係は足元の y で主人公と比べて決める（update）
 // 住民ごとの立ち絵（resident-art.ts）。3人とも同じ倍率で描く
 function makeResident(scene: Phaser.Scene, pos: Point, key: string): Phaser.GameObjects.Container {
-  const a = residentArt(key);
+  return makeFigure(scene, pos, residentArt(key));
+}
+// 立ち絵（住民・固定NPC）：足元を pos に合わせ、住民と同じ倍率で描く
+function makeFigure(scene: Phaser.Scene, pos: Point, a: ResidentArt): Phaser.GameObjects.Container {
   const shadow = scene.add.ellipse(0, -3, 40, 14, 0x243e35, 0.27);
   const img = scene.add.image(0, 0, a.file);
   img.setOrigin(a.footX / img.width, a.footY / img.height).setScale(RESIDENT_SCALE);
