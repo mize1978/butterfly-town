@@ -1,6 +1,6 @@
 {
   "id": "town-loop",
-  "name": "蝶の町（一周の試作）",
+  "name": "蝶の町",
   "size": {"width": 3000, "height": 2098},
   "background": "town",
   "backdrop": {"x": 0, "y": 0, "width": 3000, "height": 2098},
