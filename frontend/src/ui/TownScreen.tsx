@@ -98,6 +98,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const repair = useSyncExternalStore(session?.subscribe ?? noop, () => session?.repair ?? START);
   const walked = useSyncExternalStore(session?.subscribe ?? noop, () => session?.hasWalked ?? false);
   const phone = usePhone();
+  const [infoOpen, setInfoOpen] = useState(false);
   const [hintSeen] = useState(walkHintSeen);
   useEffect(() => { if (walked) saveWalkHintSeen(); }, [walked]);
   // 次の行き先の方向の案内に使う、人物の位置（歩いている間も 0.5 秒ごとに読み直す。50 ごとに丸めて、同じなら描き直さない）
@@ -309,15 +310,25 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             <div className="town-stage" inert={overlay !== null}>
               <div className="town-top" ref={topBar}>
               <div className="town-info" aria-label="街の情報">
-                <span className="town-name">{session.town.name}</span>
-                {playthrough && <span className="badge town-status">{statusLabel(playthrough)}</span>}
-                {placed?.away.map((r) => <span key={r.key} className="badge resident-away">{awayLine(r)}</span>)}
-                <span className="badge">ゲスト・位置と修理は保存なし</span>
                 {goal ? (
                   // 依頼の札は、押すと地図を開いて次の行き先（次はここ）を見せる
                   <button type="button" className="badge errand-badge" aria-live="polite" aria-haspopup="dialog" aria-controls="town-map"
                     title="地図で場所を見る" disabled={overlay !== null} onClick={() => setOverlay("map")}>{badge}<span className="errand-map">地図で見る</span></button>
                 ) : <span className="badge errand-badge" aria-live="polite">{badge}</span>}
+                {phone && (
+                  <button type="button" className="town-info-toggle" aria-expanded={infoOpen}
+                    onClick={() => setInfoOpen((open) => !open)}>
+                    街の情報 <span aria-hidden="true">{infoOpen ? "▴" : "▾"}</span>
+                  </button>
+                )}
+                {(!phone || infoOpen) && (
+                  <>
+                    <span className="town-name">{session.town.name}</span>
+                    {playthrough && <span className="badge town-status">{statusLabel(playthrough)}</span>}
+                    {placed?.away.map((r) => <span key={r.key} className="badge resident-away">{awayLine(r)}</span>)}
+                    <span className="badge">ゲスト・位置と修理は保存なし</span>
+                  </>
+                )}
               </div>
               {!phone && slotBar}
               </div>
