@@ -11,7 +11,7 @@ import { ErrandState } from "./errand-state";
 import { inReach, Selection } from "./selection";
 import type { PlacedResident } from "./residents";
 import { hitsResident, hitsTag, type Rect } from "./sample-resident";
-import { startFlight, stepFlight, type Flight } from "./butterfly";
+import { cameraFocus, startFlight, stepFlight, type Flight } from "./butterfly";
 
 // 描いている名札の範囲（論理座標）。タップで選ぶ当たり判定に足す
 export type Tags = Partial<Record<SpotId, Rect>>;
@@ -135,7 +135,7 @@ export class Session {
   }
 
   // 介入が確定したら蝶を放つ（#65）。to：行き先（null なら上へ飛んでいく）。reduced：動きを減らす設定
-  releaseButterfly(to: Point | null, reduced: boolean) { this.butterfly = startFlight(this.sim.pos, to, reduced); }
+  releaseButterfly(to: Point | null, reduced: boolean) { this.butterfly = startFlight(this.sim.pos, to, reduced, this.view); }
 
   tick(dt: number) {
     // 止めている間も時間は進める（入力が無いので動かず、待機姿勢へ移る）
@@ -143,7 +143,7 @@ export class Session {
     this.stopOnArrival();
     if (this.butterfly) this.butterfly = stepFlight(this.butterfly, dt);
     if (!this.paused) this.sinceResume += dt;
-    this.view = follow(this.town, this.view, this.sim.pos, dt, this.size);
+    this.view = follow(this.town, this.view, this.butterfly ? cameraFocus(this.butterfly, this.sim.pos) : this.sim.pos, dt, this.size); // 介入の蝶が画面の外の相手へ向かう間は、カメラが追う（#109）
     if (!this.walked && this.sim.moving) { this.walked = true; this.notify(); }
     this.updateNear();
   }
