@@ -38,7 +38,7 @@ describe("介入で放つ蝶（#65）の飛び方", () => {
     expect(p0.y).toBeLessThan(from.y); // 足元より上から
     const end = flightPose(run(f, FLIGHT_SEC - 0.05)!);
     expect(Math.hypot(end.x - to.x, end.y - to.y)).toBeLessThan(30);
-    expect(run(f, FLIGHT_SEC + 0.1)).toBeNull(); // 飛び終えたら消える
+    expect(run(f, FLIGHT_SEC + ARRIVE_SEC + 0.1)).toBeNull(); // 届いたときの光（#109）のあと消える
   });
 
   it("飛んでいる間は羽ばたき、最後は薄くなって消える", () => {
@@ -165,7 +165,7 @@ describe("介入の演出を強める（#109）", () => {
   });
 
   it("カメラの注目点：画面の外の相手なら群れを追って相手へ、画面の中なら主人公のまま", () => {
-    const view = { x: 0, y: 0, w: 900, h: 700 };
+    const view = { x: 0, y: 0, w: 1375, h: 825 }; // to（1000,330）は中、（2000,600）は外
     const far = startFlight(from, { x: 2000, y: 600 }, false, view);
     expect(dist(cameraFocus(run(far, FLIGHT_SEC + 0.5)!, from), { x: 2000, y: 600 })).toBeLessThan(80);
     const near = startFlight(from, to, false, view);
