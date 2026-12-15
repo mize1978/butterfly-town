@@ -105,6 +105,10 @@ p { margin: 0; }
 .town-stage { --stage-w: min(100%, calc((100dvh - 150px - var(--top-h, 80px)) * 5 / 3)); width: var(--stage-w); display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .town-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .town-name { font-weight: 700; }
+/* PC：見本（いちばん長い中身）と本物を同じマス目に重ね、高さは長い方に合わせる。見本は見えず、押せず、読み上げない（TownScreen） */
+.town-info-slot { display: grid; }
+.town-info-slot > * { grid-area: 1 / 1; }
+.town-info-probe { visibility: hidden; pointer-events: none; }
 .town-info .errand-badge { order: 1; }
 button.badge.errand-badge { background: var(--cream, #fff8e7); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 button.badge.errand-badge:disabled { cursor: default; }
