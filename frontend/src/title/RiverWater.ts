@@ -1,7 +1,7 @@
 // タイトルの川だけを動かす描画（WebGL）。街の絵そのものは CSS の背景のまま残し、
 // その上に重ねた透明なキャンバスへ「川の範囲だけ」を描く。橋・岸・建物は描かないので動かない。
-// キャンバスは絵と同じ縦横比（1536×1024）で作り、CSS の object-fit: cover・中央寄せで背景と同じように伸び縮みさせる
-import { ART_SIZE, EDGE_FEATHER, FLOW_DIR, RIVER, WATER, type WaterQuality } from "./river";
+// キャンバスは絵と同じ縦横比（3000×2098）で作り、CSS の object-fit: cover・中央寄せで背景と同じように伸び縮みさせる
+import { ART_SIZE, EDGE_FEATHER, EDGE_INSET, FLOW_DIR, PATTERN_WIDTH, RIVER, WATER, canvasSize, type WaterQuality } from "./river";
 
 const VERT = `
 attribute vec2 a_pos;
@@ -59,18 +59,28 @@ function texture(gl: WebGLRenderingContext, unit: number, src: TexImageSource) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
 }
 
-// 川の範囲を白で塗った画像（縁を少しぼかす）。シェーダーはこれを見て、川の外を描かない
+// 川の範囲を白で塗った画像。範囲を EDGE_INSET だけ内へ縮めてから縁をぼかすので、ぼかしは範囲の内側で終わる
+// （範囲の外は 0 のまま＝シェーダーが描かず、岸・植え込み・石畳は動かない）
 function riverMask(w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement("canvas");
-  c.width = w; c.height = h;
-  const g = c.getContext("2d")!, k = w / ART_SIZE.width;
-  g.filter = `blur(${EDGE_FEATHER * k}px)`;
-  g.fillStyle = "#fff";
+  const k = w / ART_SIZE.width;
+  const shape = document.createElement("canvas");
+  shape.width = w; shape.height = h;
+  const g = shape.getContext("2d")!;
   g.beginPath();
   RIVER.forEach(([x, y], i) => (i ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k)));
   g.closePath();
+  g.fillStyle = "#fff";
   g.fill();
-  return c;
+  g.globalCompositeOperation = "destination-out"; // 縁の線の幅の半分（＝EDGE_INSET）だけ、内側を削る
+  g.lineWidth = 2 * EDGE_INSET * k;
+  g.lineJoin = "round";
+  g.stroke();
+  const out = document.createElement("canvas");
+  out.width = w; out.height = h;
+  const o = out.getContext("2d")!;
+  o.filter = `blur(${EDGE_FEATHER * k}px)`;
+  o.drawImage(shape, 0, 0);
+  return out;
 }
 
 export class RiverWater {
@@ -84,7 +94,7 @@ export class RiverWater {
   // WebGL が使えない環境では例外を投げる（呼び出し側は静止画のままにする）
   constructor(private canvas: HTMLCanvasElement, art: HTMLImageElement, quality: WaterQuality) {
     this.q = WATER[quality];
-    const w = Math.round(ART_SIZE.width * this.q.scale), h = Math.round(ART_SIZE.height * this.q.scale);
+    const { width: w, height: h } = canvasSize(this.q.scale);
     canvas.width = w; canvas.height = h;
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("WebGL を使えません");
@@ -105,7 +115,7 @@ export class RiverWater {
     texture(gl, 1, riverMask(w, h));
     gl.uniform1i(this.loc.u_art, 0);
     gl.uniform1i(this.loc.u_mask, 1);
-    gl.uniform2f(this.loc.u_size, ART_SIZE.width, ART_SIZE.height);
+    gl.uniform2f(this.loc.u_size, PATTERN_WIDTH, PATTERN_WIDTH * ART_SIZE.height / ART_SIZE.width); // 模様の単位（絵の縦横比のまま）
     gl.uniform2f(this.loc.u_flow, FLOW_DIR.x, FLOW_DIR.y);
     gl.uniform1f(this.loc.u_ripple, this.q.ripple);
     gl.uniform1f(this.loc.u_glint, this.q.glint);
