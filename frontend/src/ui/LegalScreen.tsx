@@ -9,7 +9,7 @@ export const CONTACT_URL: string | null = "https://docs.google.com/forms/d/e/1FA
 export type LegalDoc = { title: string; updated: string; intro: string; sections: { heading: string; items: string[] }[] };
 
 const OPERATOR = "運営者：みぜ（個人）";
-const CONTACT_ITEM = "お問い合わせは、Googleフォーム（下の「お問い合わせ」）で受け付けます。フォームに書いた内容は、運営者の Google アカウントに保存され、対応が終わったら削除します。";
+const CONTACT_ITEM = "お問い合わせは、Googleフォーム（下の「お問い合わせ」）で受け付けます。問い合わせの窓口（フォームと support@mizely.jp）には、株式会社MizeLy の Google Workspace を利用しています（本サービスの運営者は、みぜ個人です）。フォームに書いた内容は、お問い合わせへの対応およびサービスの改善に利用し、必要がなくなった時点で削除します。";
 
 export const TERMS: LegalDoc = {
   title: "利用規約",
@@ -30,7 +30,7 @@ export const TERMS: LegalDoc = {
       "法令や公序良俗に反する行為。"
     ] },
     { heading: "サービスの変更・停止", items: [
-      "本サービスは、予告なく内容を変えたり、止めたり、終えたりすることがあります。無料のサーバーを使っているため、しばらく使われないと止まり、次に開くまで1分ほどかかることがあります。",
+      "本サービスは、予告なく内容を変えたり、止めたり、終えたりすることがあります。",
       "保存した街の進行やアカウントの情報が、不具合や停止によって失われることがあります。"
     ] },
     { heading: "免責", items: [
