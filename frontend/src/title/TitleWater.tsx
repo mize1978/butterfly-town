@@ -54,6 +54,10 @@ export function initialWaterOn(): boolean {
   } catch { /* 保存できない環境では毎回初期値 */ }
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+// 保存した選択（"on" / "off"）。選んでいなければ null。街の水路（render/TownWater.ts・#108）も同じ選択に従う
+export function savedWaterChoice(): string | null {
+  try { return localStorage.getItem(KEY); } catch { return null; }
+}
 export function saveWaterOn(on: boolean) {
   try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* 保存できなくても動作は変わらない */ }
 }

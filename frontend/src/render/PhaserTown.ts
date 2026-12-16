@@ -3,6 +3,9 @@ import Phaser from "phaser";
 import { measuredRects, SPRITE_FILES, WALK_HEIGHT } from "../core/appearance";
 import { NPC_ART_FILES, npcArt, npcHeight, RESIDENT_ART_FILES, RESIDENT_SCALE, residentArt, type ResidentArt } from "../core/resident-art";
 import { LUKA, type FixedNpc } from "../game/fixed-npcs";
+import { waterMotion, waterQuality } from "../game/water";
+import { makeTownWater } from "./TownWater";
+import { savedWaterChoice } from "../title/TitleWater";
 import { WALK_RADIUS, type Point, type Poly, type Town } from "../core/world";
 import type { Session, Tags } from "../game/session";
 import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
@@ -95,6 +98,11 @@ class TownScene extends Phaser.Scene {
     drawPlaceholders(this, town);
     const bd = backdropOf(town);
     this.add.image(bd.x, bd.y, town.background).setOrigin(0, 0).setDisplaySize(bd.width, bd.height).setDepth(0);
+    // 水路の水面だけを流れて見せる（#108）。動きを減らす設定・タイトルの「水の動き：オフ」では置かない（静止画のまま）。
+    // 背景のすぐ上の層（人物・名札・手前の植え込みより奥）。体験見本でも同じ街なので置く
+    if (waterMotion({ reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches, saved: savedWaterChoice() })) {
+      makeTownWater(this, town, bd, waterQuality({ narrowOrTouch: window.matchMedia("(max-width: 640px), (pointer: coarse)").matches }))?.setDepth(0.02);
+    }
     for (const key of ["settle", "player"]) {
       this.sprites.set(key, {
         shadow: this.add.ellipse(0, 0, 40, 14, 0x243e35, 0.27).setDepth(1).setVisible(false),
