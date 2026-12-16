@@ -96,6 +96,25 @@ describe("問い合わせ導線（Google フォーム）", () => {
 });
 
 describe("運営者と削除の依頼", () => {
+  it("規約：見出し「規約の変更とお問い合わせ」・免責と規約の変更は決めた文にする", () => {
+    const h = TERMS.sections.map((x) => x.heading);
+    expect(h).toContain("規約の変更とお問い合わせ");
+    expect(h).not.toContain("規約の変更");
+    const t = textOf(TERMS);
+    expect(t).toContain("本サービスは、動作の完全性や継続的な提供を保証するものではありません。本サービスの利用により損害が生じた場合、運営者は適用される法令に従って責任を負います。");
+    expect(t).not.toContain("故意または重大な過失");
+    expect(t).toContain("運営者は、法令に従い、本規約を変更することがあります。変更する場合は、変更内容および適用開始日を、本サービス上で事前にお知らせします。");
+    expect(t).not.toContain("このページに載せた時点から新しい規約が適用されます");
+  });
+
+  it("プライバシーポリシー：外部のサービスに Google（フォームと Workspace を問い合わせの受付・管理・返信に使う）を書く", () => {
+    const ext = PRIVACY.sections.find((x) => x.heading === "外部のサービス")!.items.join("\n");
+    expect(ext).toMatch(/^Google（/m);
+    expect(ext).toContain("Googleフォーム");
+    expect(ext).toContain("Google Workspace");
+    expect(ext).toContain("受付・管理・返信");
+  });
+
   it("サーバーの料金プランに左右される書き方（無料のサーバーで止まる）はしない", () => {
     expect(textOf(TERMS)).not.toContain("無料のサーバー");
     expect(textOf(TERMS)).not.toContain("1分ほど");
