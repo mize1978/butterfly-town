@@ -64,7 +64,8 @@ describe("問い合わせ導線（Google フォーム）", () => {
     const all = textOf(PRIVACY) + textOf(TERMS);
     expect(all).toContain("Googleフォーム");
     expect(all).not.toContain("GitHub の Issue");
-    expect(all).not.toMatch(/@[a-z0-9-]+\.[a-z]/i); // 個人のメールアドレスを載せない
+    // 載せてよいメールアドレスは、確認のメールを送る窓口（support@mizely.jp）だけ（個人のアドレスは載せない）
+    expect(all.replace(/support@mizely\.jp/g, "")).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
   });
 
   it("トップから、利用規約・プライバシーポリシーへ行け、問い合わせは URL があればリンク・無ければ準備中と出す", () => {
@@ -90,6 +91,9 @@ describe("運営者と削除の依頼", () => {
     expect(privacy).toContain("確認のメール");
     expect(privacy).toContain("返信");
     expect(privacy).toContain("消せないもの");
+    expect(privacy).toContain("support@mizely.jp から"); // 確認のメールの送り元（なりすましと見分けられるように）
+    expect(privacy).toContain("本人と確認できたら、速やかに削除します");
+    expect(privacy).not.toMatch(/\d+\s*日以内/); // 日数は書かない
   });
 
   it("ゲストの街は人を特定する情報を持たないため、本人確認ができないことを正直に書く", () => {
