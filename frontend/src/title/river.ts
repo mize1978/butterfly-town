@@ -23,7 +23,9 @@ export const WATER = {
   full: { scale: 1, ripple: 3, glint: 1, fps: 60 },
   lite: { scale: 0.5, ripple: 2.2, glint: 0.75, fps: 30 }
 } as const satisfies Record<WaterQuality, { scale: number; ripple: number; glint: number; fps: number }>;
-export const EDGE_FEATHER = 12; // 水面の縁をぼかす幅（絵の座標）。縁で揺れが急に途切れないようにする
+export const EDGE_FEATHER = 8; // 水面の縁をぼかす幅（ぼかしの σ・絵の座標）。縁で揺れが急に途切れないようにする
+// ぼかす前に、川の範囲をこの幅だけ内へ縮める（絵の座標）。ぼかしの裾が範囲の外の岸・植え込みに滲まないようにする
+export const EDGE_INSET = 3.5 * EDGE_FEATHER; // ぼかしの裾（σ の 2.5 倍）＋拡大・縮小で滲む分の余裕
 
 // 波の模様の大きさの基準（揺れ・光の筋の細かさは、この幅の上の px で決める。絵を差し替えても見た目の細かさを変えない）
 export const PATTERN_WIDTH = 1536;
