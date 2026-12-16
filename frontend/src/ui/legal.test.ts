@@ -96,6 +96,20 @@ describe("問い合わせ導線（Google フォーム）", () => {
 });
 
 describe("運営者と削除の依頼", () => {
+  it("サーバーの料金プランに左右される書き方（無料のサーバーで止まる）はしない", () => {
+    expect(textOf(TERMS)).not.toContain("無料のサーバー");
+    expect(textOf(TERMS)).not.toContain("1分ほど");
+  });
+
+  it("問い合わせの内容は、対応と改善に使い、必要がなくなったら削除する。窓口は株式会社 MizeLy の Google Workspace と書く", () => {
+    for (const doc of [TERMS, PRIVACY]) {
+      const t = textOf(doc);
+      expect(t).toContain("お問い合わせへの対応およびサービスの改善に利用し、必要がなくなった時点で削除します");
+      expect(t).toContain("株式会社MizeLy の Google Workspace");
+      expect(t).not.toContain("対応が終わったら削除します");
+    }
+  });
+
   it("運営者は「みぜ」（個人）と書く", () => {
     expect(textOf(TERMS)).toContain("運営者：みぜ（個人）");
     expect(textOf(PRIVACY)).toContain("運営者：みぜ（個人）");
