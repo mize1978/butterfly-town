@@ -59,6 +59,15 @@ class LlmConversationResponderTest < ActiveSupport::TestCase
     assert_equal %w[reply], LlmConversationResponder::SCHEMA[:required]
   end
 
+  test "住民の名前：本人も記憶の中の相手も、A・B・C ではなく表示名（Ren・Tetsu・Yuki）で渡す（返事に A・B・C が出ないように）" do
+    prompt = responder.request(CONTEXT)[:messages].sole.fetch(:content)
+    assert_includes prompt, "\"あなた\": \"Yuki\""
+    assert_includes prompt, "Tetsuは家族の用事で準備に来られなかった"
+    assert_includes prompt, "Tetsuは悪くない"
+    assert_no_match(/(?<![A-Za-z])[ABC](?![A-Za-z])/, prompt)
+    assert_equal "Bは悪くない", CONTEXT.fetch("memories").sole.fetch("interpretation") # 渡された記憶（保存データ）は書き換えない
+  end
+
   test "estimate は入力トークン数（課金されない）と出力の上限を返す" do
     r = responder
     assert_equal [ 612, 400 ], r.estimate(CONTEXT)

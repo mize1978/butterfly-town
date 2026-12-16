@@ -18,11 +18,11 @@ const TEST_TOWN = {
 const at = (key: string, locationKey: string): ResidentState => ({ key, locationKey });
 
 describe("住民を場所の立ち位置に置く（placeResidents）", () => {
-  it("Rails が返した場所の立ち位置に置き、名前は「住民a」の形にする", () => {
+  it("Rails が返した場所の立ち位置に置き、名前は表示名（a＝Ren・b＝Tetsu・c＝Yuki）にする", () => {
     const r = placeResidents(TEST_TOWN, [at("a", "plaza"), at("b", "shop"), at("c", "home_c")]);
     expect(r.onMap).toEqual([
-      { key: "a", name: "住民a", pos: STANDS.plaza[0] },
-      { key: "b", name: "住民b", pos: STANDS.shop[0] }
+      { key: "a", name: "Ren", pos: STANDS.plaza[0] },
+      { key: "b", name: "Tetsu", pos: STANDS.shop[0] }
     ]);
   });
 
@@ -30,9 +30,9 @@ describe("住民を場所の立ち位置に置く（placeResidents）", () => {
     const forward = placeResidents(TEST_TOWN, [at("a", "plaza"), at("b", "plaza"), at("c", "plaza")]);
     const reversed = placeResidents(TEST_TOWN, [at("c", "plaza"), at("b", "plaza"), at("a", "plaza")]);
     const expected = [
-      { key: "a", name: "住民a", pos: STANDS.plaza[0] },
-      { key: "b", name: "住民b", pos: STANDS.plaza[1] },
-      { key: "c", name: "住民c", pos: STANDS.plaza[2] }
+      { key: "a", name: "Ren", pos: STANDS.plaza[0] },
+      { key: "b", name: "Tetsu", pos: STANDS.plaza[1] },
+      { key: "c", name: "Yuki", pos: STANDS.plaza[2] }
     ];
     expect(forward.onMap).toEqual(expected);
     expect(reversed.onMap).toEqual(expected);
@@ -41,50 +41,50 @@ describe("住民を場所の立ち位置に置く（placeResidents）", () => {
   it("2人だけ同じ場所にいるときも、キーの順に前から詰める（cが先に来ても b が1つ目）", () => {
     const r = placeResidents(TEST_TOWN, [at("c", "shop"), at("a", "home_a"), at("b", "shop")]);
     expect(r.onMap).toEqual([
-      { key: "b", name: "住民b", pos: STANDS.shop[0] },
-      { key: "c", name: "住民c", pos: STANDS.shop[1] }
+      { key: "b", name: "Tetsu", pos: STANDS.shop[0] },
+      { key: "c", name: "Yuki", pos: STANDS.shop[1] }
     ]);
   });
 
   it("家にいる住民は街の絵から外し、「家」として返す", () => {
     const r = placeResidents(TEST_TOWN, [at("a", "home_a"), at("b", "shop"), at("c", "plaza")]);
     expect(r.onMap.map((x) => x.key)).toEqual(["b", "c"]);
-    expect(r.away).toEqual([{ key: "a", name: "住民a", where: "家" }]);
+    expect(r.away).toEqual([{ key: "a", name: "Ren", where: "家" }]);
   });
 
   it("地図に無い場所のキーは推測で描かず、「場所不明」として家と区別する", () => {
     const r = placeResidents(TEST_TOWN, [at("a", "harbor"), at("b", "home_b"), at("c", "plaza")]);
     expect(r.onMap.map((x) => x.key)).toEqual(["c"]);
     expect(r.away).toEqual([
-      { key: "a", name: "住民a", where: "場所不明" },
-      { key: "b", name: "住民b", where: "家" }
+      { key: "a", name: "Ren", where: "場所不明" },
+      { key: "b", name: "Tetsu", where: "家" }
     ]);
   });
 
-  it("街の絵にいない住民の書き方は「住民a：家」「住民a：場所不明」", () => {
-    expect(awayLine({ key: "a", name: "住民a", where: "家" })).toBe("住民a：家");
-    expect(awayLine({ key: "b", name: "住民b", where: "場所不明" })).toBe("住民b：場所不明");
+  it("街の絵にいない住民の書き方は「Ren：家」「Ren：場所不明」", () => {
+    expect(awayLine({ key: "a", name: "Ren", where: "家" })).toBe("Ren：家");
+    expect(awayLine({ key: "b", name: "Tetsu", where: "場所不明" })).toBe("Tetsu：場所不明");
   });
 });
 
 describe("住民との会話の見出し（#32 までの仮）", () => {
   it("選んだ住民の名前と、サンプル・AI 未接続であることを出す", () => {
-    expect(talkTitle("住民a")).toBe("住民aとの会話（決まった返事・AI未接続）");
-    expect(talkTitle("住民c")).toBe("住民cとの会話（決まった返事・AI未接続）");
+    expect(talkTitle("Ren")).toBe("Renとの会話（決まった返事・AI未接続）");
+    expect(talkTitle("Yuki")).toBe("Yukiとの会話（決まった返事・AI未接続）");
   });
 });
 
 describe("住民との会話の表示（#30：行動の判断と会話の返事を区別する）", () => {
   it("決まった応答のときは、いままでと同じ表示", () => {
-    const l = talkLabels("住民a", false);
-    expect(l.title).toBe("住民aとの会話（決まった返事・AI未接続）");
+    const l = talkLabels("Ren", false);
+    expect(l.title).toBe("Renとの会話（決まった返事・AI未接続）");
     expect(l.badge).toBe("決まった返事・AI未接続");
     expect(l.about).toBe("決まった返事です（AIの返答ではありません）。話を聞くだけで、住民の記憶や行動は変わりません。話題を選ぶと、この時間帯の会話を1回使います。");
   });
 
   it("住民の行動判断がAIのときは、会話の返事は決まった文で、行動の判断はAIだと分けて書く", () => {
-    const l = talkLabels("住民a", true);
-    expect(l.title).toBe("住民aとの会話（会話は決まった返事）");
+    const l = talkLabels("Ren", true);
+    expect(l.title).toBe("Renとの会話（会話は決まった返事）");
     expect(l.badge).toBe("会話は決まった返事・行動の判断はAI");
     expect(l.about).toContain("会話の返事は決まった文です（AIの返答ではありません）");
     expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）はAIが行います");
@@ -92,8 +92,8 @@ describe("住民との会話の表示（#30：行動の判断と会話の返事�
   });
 
   it("会話の返事もAIのとき（#32）は、返事はAIだと書き、「会話は決まった返事」とは書かない", () => {
-    const l = talkLabels("住民a", true, true);
-    expect(l.title).toBe("住民aとの会話（返事はAI）");
+    const l = talkLabels("Ren", true, true);
+    expect(l.title).toBe("Renとの会話（返事はAI）");
     expect(l.badge).toBe("会話の返事・行動の判断ともAI");
     expect(l.about).toContain("会話の返事はAI（実LLM）が、この住民の性格と記憶から作ります");
     expect(l.about).toContain("「部品のこと」の答えは決まったヒントです");
@@ -103,7 +103,7 @@ describe("住民との会話の表示（#30：行動の判断と会話の返事�
   });
 
   it("会話の返事だけAIのときは、行動の判断は決まった応答だと書く", () => {
-    const l = talkLabels("住民a", false, true);
+    const l = talkLabels("Ren", false, true);
     expect(l.badge).toBe("会話の返事はAI・行動の判断は決まった応答");
     expect(l.about).toContain("住民の行動の判断（時間帯を進めたとき）は決まった応答です");
   });
