@@ -1,0 +1,83 @@
+// 利用規約・プライバシーポリシー・問い合わせ導線・ファビコン（本リリース前・2026-12-16）。
+// プライバシーポリシーは「いまの実装で実際に扱っている情報」と合っていること（書いていない情報を集めない・集めている情報を書き漏らさない）
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { CONTACT_URL, LegalBody, PRIVACY, TERMS } from "./LegalScreen";
+import { TitleScreen } from "./TitleScreen";
+
+type Fs = { readFileSync(path: URL, encoding?: "utf8"): string; existsSync(path: URL): boolean };
+const fs = (globalThis as unknown as { process: { getBuiltinModule(id: string): unknown } }).process.getBuiltinModule("node:fs") as Fs;
+const read = (rel: string) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
+const textOf = (doc: typeof TERMS) => renderToStaticMarkup(createElement(LegalBody, { doc })).replace(/<[^>]+>/g, " ");
+
+describe("プライバシーポリシー：いまの実装と合っている", () => {
+  const privacy = textOf(PRIVACY);
+
+  it("登録で扱うのはメールアドレスとパスワードで、パスワードはそのまま保存しないと書く", () => {
+    expect(privacy).toContain("メールアドレス");
+    expect(privacy).toContain("パスワードはそのままの形では保存しません");
+  });
+
+  it("ログインの記録に IP アドレスとブラウザの情報を残すと書く（sessions の ip_address・user_agent）", () => {
+    expect(read("../../../backend/db/schema.rb")).toMatch(/t\.string "ip_address"[\s\S]*t\.string "user_agent"/);
+    expect(privacy).toContain("IPアドレス");
+    expect(privacy).toContain("ブラウザの種類");
+  });
+
+  it("Cookie は2つで、期限は最後に使ってから30日と書く（Guest::TTL・Session::TTL と同じ）", () => {
+    expect(read("../../../backend/app/models/guest.rb")).toContain("TTL = 30.days");
+    expect(read("../../../backend/app/models/session.rb")).toContain("TTL = 30.days");
+    expect(privacy).toContain("Cookie");
+    expect(privacy).toContain("30日");
+  });
+
+  it("ブラウザ内の保存（localStorage）は表示の設定だけと書く", () => {
+    expect(privacy).toContain("水の動き");
+    expect(privacy).toContain("歩き方の案内");
+  });
+
+  it("外部に送る先（Anthropic・Sentry・Render・Cloudflare）と、送らないものを書く", () => {
+    for (const name of ["Anthropic", "Sentry", "Render", "Cloudflare"]) expect(privacy).toContain(name);
+    expect(privacy).toContain("メールアドレスは送りません");
+    expect(privacy).toContain("文章を自由に入力する欄はありません");
+  });
+
+  it("期限が過ぎても自動では消さないこと、削除は問い合わせで受けることを正直に書く", () => {
+    expect(privacy).toContain("自動では削除していません");
+    expect(privacy).toContain("お問い合わせ");
+  });
+});
+
+describe("利用規約", () => {
+  const terms = textOf(TERMS);
+  it("卒業制作の試作版であること・AI の返事の正確さを保証しないこと・予告なく止まりうることを書く", () => {
+    expect(terms).toContain("卒業制作");
+    expect(terms).toContain("AI");
+    expect(terms).toContain("予告なく");
+  });
+});
+
+describe("問い合わせ導線", () => {
+  it("個人のメールアドレスを出さず、公開の窓口（GitHub の Issue）へつなぐ", () => {
+    expect(CONTACT_URL).toBe("https://github.com/mize1978/butterfly-town/issues/new");
+    expect(textOf(PRIVACY) + textOf(TERMS)).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
+  });
+
+  it("トップから、利用規約・プライバシーポリシー・お問い合わせへ行ける", () => {
+    const html = renderToStaticMarkup(createElement(TitleScreen, { onGuest: () => {}, onHowTo: () => {}, onLastResult: () => {}, onTerms: () => {}, onPrivacy: () => {} }));
+    expect(html).toContain("利用規約");
+    expect(html).toContain("プライバシーポリシー");
+    expect(html).toContain(`href="${CONTACT_URL}"`);
+  });
+});
+
+describe("ファビコン", () => {
+  it("空の data: ではなく、蝶の SVG を指す", () => {
+    const html = read("../../index.html");
+    expect(html).not.toContain('href="data:,"');
+    expect(html).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+    const svg = read("../../public/favicon.svg");
+    expect(svg).toMatch(/^<svg [^>]*viewBox="0 0 64 64"/);
+  });
+});
