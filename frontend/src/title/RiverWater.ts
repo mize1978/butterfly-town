@@ -1,7 +1,7 @@
 // タイトルの川だけを動かす描画（WebGL）。街の絵そのものは CSS の背景のまま残し、
 // その上に重ねた透明なキャンバスへ「川の範囲だけ」を描く。橋・岸・建物は描かないので動かない。
-// キャンバスは絵と同じ縦横比（1536×1024）で作り、CSS の object-fit: cover・中央寄せで背景と同じように伸び縮みさせる
-import { ART_SIZE, EDGE_FEATHER, FLOW_DIR, RIVER, WATER, type WaterQuality } from "./river";
+// キャンバスは絵と同じ縦横比（3000×2098）で作り、CSS の object-fit: cover・中央寄せで背景と同じように伸び縮みさせる
+import { ART_SIZE, EDGE_FEATHER, FLOW_DIR, PATTERN_WIDTH, RIVER, WATER, canvasSize, type WaterQuality } from "./river";
 
 const VERT = `
 attribute vec2 a_pos;
@@ -84,7 +84,7 @@ export class RiverWater {
   // WebGL が使えない環境では例外を投げる（呼び出し側は静止画のままにする）
   constructor(private canvas: HTMLCanvasElement, art: HTMLImageElement, quality: WaterQuality) {
     this.q = WATER[quality];
-    const w = Math.round(ART_SIZE.width * this.q.scale), h = Math.round(ART_SIZE.height * this.q.scale);
+    const { width: w, height: h } = canvasSize(this.q.scale);
     canvas.width = w; canvas.height = h;
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false, powerPreference: "low-power" });
     if (!gl) throw new Error("WebGL を使えません");
@@ -105,7 +105,7 @@ export class RiverWater {
     texture(gl, 1, riverMask(w, h));
     gl.uniform1i(this.loc.u_art, 0);
     gl.uniform1i(this.loc.u_mask, 1);
-    gl.uniform2f(this.loc.u_size, ART_SIZE.width, ART_SIZE.height);
+    gl.uniform2f(this.loc.u_size, PATTERN_WIDTH, PATTERN_WIDTH * ART_SIZE.height / ART_SIZE.width); // 模様の単位（絵の縦横比のまま）
     gl.uniform2f(this.loc.u_flow, FLOW_DIR.x, FLOW_DIR.y);
     gl.uniform1f(this.loc.u_ripple, this.q.ripple);
     gl.uniform1f(this.loc.u_glint, this.q.glint);

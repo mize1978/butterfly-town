@@ -44,7 +44,7 @@ describe("タイトルの川の範囲", () => {
     for (const [name, [x, y]] of Object.entries(DRY_POINTS)) expect(inside(x, y, RIVER), name).toBe(false);
   });
 
-  it("流れの向きは長さ1で、橋の下から手前（下）へ向かう", () => {
+  it("流れの向きは長さ1で、水路に沿って左上の奥から右下の手前へ向かう", () => {
     expect(Math.hypot(FLOW_DIR.x, FLOW_DIR.y)).toBeCloseTo(1, 6);
     expect(FLOW_DIR.y).toBeGreaterThan(0);
   });
