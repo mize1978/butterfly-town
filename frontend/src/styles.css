@@ -114,7 +114,8 @@ button.badge.errand-badge { background: var(--cream, #fff8e7); font: inherit; fo
 button.badge.errand-badge:disabled { cursor: default; }
 .errand-map { font-size: 11px; text-decoration: underline; }
 .badge { font-size: 13px; color: var(--note); border: 1px solid var(--note); border-radius: 999px; padding: 1px 10px; }
-.world-wrap { width: 100%; aspect-ratio: 5 / 3; min-width: 0; display: flex; }
+/* min-height: 0：情報欄を測る前の幅で先に大きく作られた絵に引っ張られて、枠が 5:3 より高くならないように（読み込み直後に縮んでいた） */
+.world-wrap { width: 100%; aspect-ratio: 5 / 3; min-width: 0; min-height: 0; display: flex; }
 /* min-width/min-height を 0 にして、キャンバスの大きさで枠が広がらないようにする（Phaser の FIT は枠の大きさを測って縮める） */
 .world-host { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .world-host canvas.world-canvas { max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 6px 20px rgba(37, 75, 67, .18); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
