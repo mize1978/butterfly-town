@@ -81,9 +81,13 @@ class LlmConversationResponder
   end
 
   def user_prompt(context)
+    # 住民は表示名で渡す（記憶・目標の A・B・C も名前に直す）。返事はプレイヤーに見えるので、A・B・C が出ないようにする。
+    # 渡された記憶（保存データ）は書き換えず、ここで作る文だけを直す
+    named = ->(text) { ResidentCatalog.with_names(text) }
     me = {
-      "あなた" => context.fetch("resident_key"), "性格" => context.fetch("personality"), "目標" => context.fetch("goals"),
-      "あなたの記憶" => context.fetch("memories")
+      "あなた" => ResidentCatalog.display_name(context.fetch("resident_key")), "性格" => context.fetch("personality"),
+      "目標" => context.fetch("goals").map(&named),
+      "あなたの記憶" => context.fetch("memories").map { |m| m.merge("content" => named.(m["content"]), "interpretation" => named.(m["interpretation"])) }
     }
     "## あなた自身の情報\n#{JSON.pretty_generate(me)}\n\n## プレイヤーが振った話題\n#{context.fetch('topic_label')}"
   end

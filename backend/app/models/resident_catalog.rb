@@ -10,6 +10,11 @@ class ResidentCatalog
   def self.find(key) = all.find { _1.fetch("key") == key } || raise(KeyError, "unknown resident #{key}")
   def self.locations = data.fetch("locations")
   def self.fact(key) = data.fetch("facts").fetch(key)
+  # プレイヤーに見える表示名（name）。Class#name と取り違えないよう display_name と呼ぶ
+  def self.display_name(key) = find(key).fetch("name")
+  # 記憶・目標・事実の文の A・B・C（key a・b・c の住民）を表示名に直す。英単語の一部や e2 などの key は変えない
+  LETTER = /(?<![A-Za-z])([ABC])(?![A-Za-z])/
+  def self.with_names(text) = text&.gsub(LETTER) { display_name(Regexp.last_match(1).downcase) }
 
   def self.part_of(time_index) = PARTS[time_index % PARTS.size]
   def self.initial_location(key) = location_at(key, 0)

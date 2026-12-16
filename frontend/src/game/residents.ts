@@ -1,13 +1,15 @@
 // 街の3人の住民（#31）。どこにいるかは Rails が確定した location_key をそのまま使い、画面は日課や移動の予定を持たない。
 // 画面が決めるのは「その場所のどの立ち位置に描くか」と「街の絵にいない住民をどう書くか」だけ。
-// 住民の名前はまだ決まっていない（residents.yml の key a・b・c が仮）ので、「住民a」のように書く
+// 住民の表示名：内部の key（residents.yml の a・b・c）はそのまま、プレイヤーに見える名前は a＝Ren・b＝Tetsu・c＝Yuki。
+// 名札・会話・介入・出来事・結果・振り返りは、すべて residentName を通して書く（Rails の residents.yml の name と同じ）
 import type { ResidentState } from "../api/playthrough";
 import type { Point, Town } from "../core/world";
 
 export type PlacedResident = { key: string; name: string; pos: Point }; // 街の絵の上に描く住民
 export type AwayResident = { key: string; name: string; where: string }; // 街の絵にいない住民（家・場所不明）
 
-export const residentName = (key: string) => `住民${key}`;
+export const RESIDENT_NAMES: Readonly<Record<string, string>> = { a: "Ren", b: "Tetsu", c: "Yuki" };
+export const residentName = (key: string) => RESIDENT_NAMES[key] ?? key; // 知らない key はそのまま（推測で名前を付けない）
 export const UNKNOWN_PLACE = "場所不明";
 const byKey = (a: ResidentState, b: ResidentState) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
 

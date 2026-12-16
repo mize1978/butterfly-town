@@ -6,7 +6,7 @@
 import { useMemo, useState } from "react";
 import type { PlaythroughState } from "../api/playthrough";
 import { sendIntervention, type InterventionRequest } from "../api/interventions";
-import { FACTS, GATHERING_PLACES, InterventionRequestId, interventionBlocked, interventionNote, RESIDENTS } from "../game/intervention";
+import { FACTS, GATHERING_PLACES, InterventionRequestId, interventionBlocked, interventionNote, residentOptions } from "../game/intervention";
 import { describeEvent } from "../game/time-slot";
 import type { TimeSlotEvent } from "../api/time-slot";
 
@@ -63,7 +63,7 @@ export function InterventionPanel({ playthrough, slotSending, onPlaythroughChang
           </fieldset>
           {kind === "rumor" ? (
             <p className="intervention-fields">
-              <label>だれに <select value={target} onChange={(e) => setTarget(e.target.value)}>{RESIDENTS.map((k) => <option key={k} value={k}>住民{k}</option>)}</select></label>
+              <label>だれに <select value={target} onChange={(e) => setTarget(e.target.value)}>{residentOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
               <label>なにを <select value={factKey} onChange={(e) => setFactKey(e.target.value)}>{FACTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
             </p>
           ) : (

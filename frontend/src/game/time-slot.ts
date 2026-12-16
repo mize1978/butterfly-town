@@ -1,8 +1,9 @@
 // 街の画面から時間帯を進める（#8 の API を画面につなぐ）。呼び方・出来事の文・409 の案内と、連打の防止を持つ。
-// 住民の名前はまだ決まっていない（residents.yml の key a・b・c が仮）ので、「住民a」のように書く。
+// 住民は表示名（residentName：a＝Ren・b＝Tetsu・c＝Yuki）で書く。
 // 伝えた事実の中身は、画面には出さない（誰が誰に伝えたかだけ）
 import type { PlaythroughState } from "../api/playthrough";
 import { confirmTimeSlot, type TimeSlotEvent, type TimeSlotResult } from "../api/time-slot";
+import { residentName } from "./residents";
 
 const PARTS = ["朝", "昼", "夜"] as const;
 const day = (i: number) => Math.floor(i / 3) + 1;
@@ -20,9 +21,9 @@ export function nextStepLabel(s: PlaythroughState): string {
   return `${slotLabel(i)} → ${day(i + 1) === day(i) ? PARTS[(i + 1) % 3] : slotLabel(i + 1)}`;
 }
 
-const who = (key: string | null) => `住民${key ?? "?"}`;
+const who = (key: string | null) => (key ? residentName(key) : "だれか");
 // 場所の呼び方（config/residents.yml の locations。名前は仮）
-const PLACES: Record<string, string> = { plaza: "広場", shop: "店", home_a: "住民aの家", home_b: "住民bの家", home_c: "住民cの家" };
+const PLACES: Record<string, string> = { plaza: "広場", shop: "店", home_a: `${residentName("a")}の家`, home_b: `${residentName("b")}の家`, home_c: `${residentName("c")}の家` };
 const place = (key: string | null | undefined) => (key ? PLACES[key] ?? key : "どこか");
 export function describeEvent(e: TimeSlotEvent): string {
   switch (e.kind) {

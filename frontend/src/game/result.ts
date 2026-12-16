@@ -1,6 +1,7 @@
 // 祭りの勝敗・振り返り（#34）の文。勝敗と進み具合は Rails が決めた値のまま出す。
 // 出来事の文は時間帯の結果と同じ describeEvent を使う（うわさの中身・相手がもう知っていたかは出さない・#33）
 import type { FestivalResult, ResultEvent } from "../api/result";
+import { residentName } from "./residents";
 import { describeEvent, slotLabel } from "./time-slot";
 
 export function verdict(r: FestivalResult): { success: boolean; title: string; detail: string } {
@@ -30,8 +31,9 @@ export function relationshipChanges(r: FestivalResult): { pair: string; lines: s
   const pairs = new Map<string, string[]>();
   for (const e of r.events) {
     if (!BETWEEN.has(e.kind) || !e.targetKey || e.actorKey === "player") continue;
-    const key = [e.actorKey, e.targetKey].sort().map((k) => `住民${k}`).join("・");
+    const key = [e.actorKey, e.targetKey].sort().join("・"); // 組は key で数える（名前は書くときだけ）
     pairs.set(key, [...(pairs.get(key) ?? []), at(e)]);
   }
-  return [...pairs.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([pair, lines]) => ({ pair, lines }));
+  return [...pairs.entries()].sort(([a], [b]) => a.localeCompare(b))
+    .map(([pair, lines]) => ({ pair: pair.split("・").map(residentName).join("・"), lines }));
 }
