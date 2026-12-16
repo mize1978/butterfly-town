@@ -55,4 +55,21 @@ describe("動かすかどうか・重さ", () => {
   it("揺れは数ピクセルまで（街の絵の柄が崩れない）", () => {
     expect(WATER_LOOK.full.ripple).toBeLessThanOrEqual(3);
   });
+
+  it("実際に遊ぶ倍率でも流れが分かる：下流へ進む光のさざ波があり、速さは 36px/秒 以上（PC・スマホとも）", () => {
+    for (const q of ["full", "lite"] as const) {
+      const look = WATER_LOOK[q] as Record<string, number>;
+      expect(look.speed, q).toBeGreaterThanOrEqual(36);
+      expect(look.flowGlint, q).toBeGreaterThan(0);
+    }
+  });
+
+  it("水面の自然さ：流れの濃淡は ±12% まで、流れる光はスマホのほうが控えめ", () => {
+    for (const q of ["full", "lite"] as const) {
+      const swell = (WATER_LOOK[q] as Record<string, number>).swell;
+      expect(swell, q).toBeGreaterThan(0);
+      expect(swell, q).toBeLessThanOrEqual(0.12);
+    }
+    expect((WATER_LOOK.lite as Record<string, number>).flowGlint).toBeLessThanOrEqual((WATER_LOOK.full as Record<string, number>).flowGlint);
+  });
 });
