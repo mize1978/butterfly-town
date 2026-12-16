@@ -25,8 +25,10 @@ uniform vec4 uArtUv;   // 背景の画像の上の、この四角の左上（xy�
 uniform vec4 uMaskUv;  // 水面の範囲の画像の左上・右下
 uniform vec2 uSize;    // この四角の大きさ（街の px）
 uniform vec2 uFlow;    // 流れの向き（街の絵の上。長さ1）
-uniform float uTime, uRipple, uGlint, uSpeed;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+uniform float uTime, uRipple, uGlint, uSpeed, uSwell, uFlowGlint;
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   vec2 f = (outTexCoord - uArtUv.xy) / (uArtUv.zw - uArtUv.xy); // 四角の中の位置（0〜1・左上が 0,0）
   float m = texture2D(uMask, mix(uMaskUv.xy, uMaskUv.zw, f)).a;
@@ -40,13 +42,16 @@ void main() {
   vec3 col = texture2D(uArt, mix(uArtUv.xy, uArtUv.zw, (px + wobble) / uSize)).rgb;
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   float swell = sin(drift * 0.018 + sin(side * 0.02) * 1.5) * 0.5 + 0.5;
-  col *= mix(0.95, 1.06, swell * inner);
+  col *= 1.0 + (swell - 0.5) * 2.0 * uSwell * inner; // 流れの濃淡（下流へ進む明暗のうねり）
   float band = sin(side * 0.11 + sin(drift * 0.012) * 2.2) * (0.6 + 0.4 * sin(drift * 0.022 + side * 0.013));
   float streak = pow(max(band, 0.0), 6.0) * 0.28;
   vec2 cell = floor(px / vec2(14.0, 9.0));
   float r = hash(cell);
   float twinkle = step(0.975, r) * pow(max(sin(t * (0.9 + r * 1.2) + r * 40.0), 0.0), 24.0) * 0.3;
-  col += vec3(1.0, 0.97, 0.88) * (streak * (0.5 + lum) + twinkle * smoothstep(0.35, 0.6, lum)) * uGlint * inner;
+  // 下流へ流れていく光のさざ波：流れの向きに細長い明るい斑が、水と同じ速さで進む（どちらへ流れているかが見て分かる）
+  float ripples = noise(vec2((along - t * uSpeed * 1.15) * 0.045, side * 0.16)) * 0.6 + noise(vec2((along - t * uSpeed * 1.4) * 0.09, side * 0.3 + 7.0)) * 0.4;
+  float flowGlint = smoothstep(0.62, 0.86, ripples) * uFlowGlint;
+  col += vec3(1.0, 0.97, 0.88) * (streak * (0.5 + lum) + twinkle * smoothstep(0.35, 0.6, lum) + flowGlint * (0.35 + lum)) * uGlint * inner;
   gl_FragColor = vec4(col * m, m);
 }`;
 
@@ -83,7 +88,7 @@ export function makeTownWater(scene: Phaser.Scene, town: Town, backdrop: { x: nu
       set("uArtUv", [region.u0, region.v0, region.u1, region.v1]);
       set("uMaskUv", [mask.u0, mask.v0, mask.u1, mask.v1]);
       set("uSize", [b.w, b.h]); set("uFlow", [FLOW_DIR.x, FLOW_DIR.y]);
-      set("uRipple", look.ripple); set("uGlint", look.glint); set("uSpeed", look.speed);
+      set("uRipple", look.ripple); set("uGlint", look.glint); set("uSpeed", look.speed); set("uSwell", look.swell); set("uFlowGlint", look.flowGlint);
       set("uTime", ((performance.now() - start) / 1000) % PERIOD);
     }
   }, b.x, b.y, b.w, b.h, [town.background, MASK]);

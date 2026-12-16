@@ -26,12 +26,13 @@ const FLOW = { x: 720, y: 380 };
 export const FLOW_DIR = { x: FLOW.x / Math.hypot(FLOW.x, FLOW.y), y: FLOW.y / Math.hypot(FLOW.x, FLOW.y) };
 
 // 強さ。full＝PC、lite＝スマホ・タッチ（水面の範囲の画像を半分の細かさにし、揺れと光を控えめにする）。
-// ripple：水面を波打たせる幅（街の px）。glint：光の筋・瞬きの強さ。speed：下流へ進む速さ（街の px/秒）
+// ripple：水面を波打たせる幅（街の px）。glint：光の筋・瞬きの強さ。speed：下流へ進む速さ（街の px/秒）。
+// swell：流れの濃淡の明暗の幅（0.09＝±9%）。flowGlint：下流へ流れていく光のさざ波の強さ
 export type WaterQuality = "full" | "lite";
 export const WATER_LOOK = {
-  full: { maskScale: 1, ripple: 2.4, glint: 0.9, speed: 26 },
-  lite: { maskScale: 0.5, ripple: 1.8, glint: 0.7, speed: 26 }
-} as const satisfies Record<WaterQuality, { maskScale: number; ripple: number; glint: number; speed: number }>;
+  full: { maskScale: 1, ripple: 3, glint: 1, speed: 40, swell: 0.09, flowGlint: 0.32 },
+  lite: { maskScale: 0.5, ripple: 2.2, glint: 0.8, speed: 40, swell: 0.08, flowGlint: 0.28 }
+} as const satisfies Record<WaterQuality, { maskScale: number; ripple: number; glint: number; speed: number; swell: number; flowGlint: number }>;
 export const EDGE_FEATHER = 6; // 水面の縁をぼかす幅（街の px）。縁で揺れが急に途切れないようにする
 
 // 動かすかどうか：動きを減らす設定（prefers-reduced-motion）か、タイトルの「水の動き」でオフを選んでいるときは止める。
