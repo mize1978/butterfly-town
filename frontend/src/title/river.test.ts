@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { inside } from "../core/world";
-import { ART_SIZE, FLOW_DIR, RIVER, canvasSize, WATER } from "./river";
+import { ART_SIZE, EDGE_FEATHER, EDGE_INSET, FLOW_DIR, RIVER, canvasSize, WATER } from "./river";
 
 // node の型を入れずに読む（art-in-repo.test.ts と同じ形）
 type Fs = { readFileSync(path: URL): Uint8Array };
@@ -42,6 +42,11 @@ describe("タイトルの川の範囲", () => {
   it("水面の地点は含み、橋・岸・植え込み・石畳・建物は含まない（動くのは川だけ）", () => {
     for (const [x, y] of WATER_POINTS) expect(inside(x, y, RIVER), `水面 ${x},${y}`).toBe(true);
     for (const [name, [x, y]] of Object.entries(DRY_POINTS)) expect(inside(x, y, RIVER), name).toBe(false);
+  });
+
+  it("縁のぼかしは川の範囲の内側で終わる（範囲を先に内へ縮めてからぼかすので、岸・植え込みに滲まない）", () => {
+    // ぼかし（ガウス）の裾は σ の 2.5 倍でほぼ 0（0.6%）。縮める幅がそれ以上あれば、範囲の外の画素は変わらない
+    expect(EDGE_INSET).toBeGreaterThanOrEqual(2.5 * EDGE_FEATHER);
   });
 
   it("流れの向きは長さ1で、水路に沿って左上の奥から右下の手前へ向かう", () => {
