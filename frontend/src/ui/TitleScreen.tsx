@@ -52,7 +52,9 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy
         <nav className="title-legal" aria-label="規約とお問い合わせ">
           <button type="button" className="link" onClick={onTerms}>利用規約</button>
           <button type="button" className="link" onClick={onPrivacy}>プライバシーポリシー</button>
-          <a className="link" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
+          {CONTACT_URL
+            ? <a className="link" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
+            : <span className="link-off">お問い合わせ（準備中）</span>}
         </nav>
       </main>
       {unavailable

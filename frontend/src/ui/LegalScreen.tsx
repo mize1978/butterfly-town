@@ -1,13 +1,15 @@
-// 利用規約・プライバシーポリシー（本リリース前・2026-12-16 下書き）。トップの下のリンクから開く。
+// 利用規約・プライバシーポリシー（本リリース前・2026-12-16 下書き。同日、Google フォーム・運営者「みぜ」・削除の依頼の手順を追記）。トップの下のリンクから開く。
 // プライバシーポリシーは、いまの実装で実際に扱っている情報だけを書く（legal.test.ts が Rails の設定と照らし合わせる）。
-// 扱う情報を増やしたら、ここも直す。問い合わせは個人のメールアドレスを出さず、公開リポジトリの Issue で受ける
+// 扱う情報を増やしたら、ここも直す。問い合わせは個人のメールアドレスを出さず、Google フォームで受ける
 import { Frame } from "./Frame";
 
-export const CONTACT_URL = "https://github.com/mize1978/butterfly-town/issues/new";
+// Google フォームの URL（docs.google.com/forms/… か forms.gle/…）。フォームを作るまでは null で、画面には「準備中」と出す
+export const CONTACT_URL: string | null = null;
 
 export type LegalDoc = { title: string; updated: string; intro: string; sections: { heading: string; items: string[] }[] };
 
-const CONTACT_ITEM = "お問い合わせは、GitHub の Issue（下の「お問い合わせ」）で受け付けます。Issue は誰でも読めるため、メールアドレスなどの個人情報は書かないでください。";
+const OPERATOR = "運営者：みぜ（個人）";
+const CONTACT_ITEM = "お問い合わせは、Googleフォーム（下の「お問い合わせ」）で受け付けます。フォームに書いた内容は、運営者の Google アカウントに保存され、対応が終わったら削除します。";
 
 export const TERMS: LegalDoc = {
   title: "利用規約",
@@ -16,6 +18,7 @@ export const TERMS: LegalDoc = {
   sections: [
     { heading: "本サービスについて", items: [
       "本サービスは、プログラミングスクール RUNTEQ の卒業制作として個人が開発・公開している試作版のゲームです。無料で遊べます。",
+      OPERATOR,
       "登録しなくても、ゲストとして遊べます。登録（メールアドレスとパスワード）は任意です。"
     ] },
     { heading: "AI について", items: [
@@ -31,7 +34,7 @@ export const TERMS: LegalDoc = {
       "保存した街の進行やアカウントの情報が、不具合や停止によって失われることがあります。"
     ] },
     { heading: "免責", items: [
-      "本サービスを使ったこと、または使えなかったことで生じた損害について、開発者は、故意または重大な過失がある場合を除き、責任を負いません。"
+      "本サービスを使ったこと、または使えなかったことで生じた損害について、運営者は、故意または重大な過失がある場合を除き、責任を負いません。"
     ] },
     { heading: "規約の変更", items: [
       "この規約は、必要に応じて変えることがあります。変えたときは、このページに載せた時点から新しい規約が適用されます。",
@@ -45,6 +48,7 @@ export const PRIVACY: LegalDoc = {
   updated: "2026年12月18日 制定",
   intro: "Butterfly Town（以下「本サービス」）で扱う情報と、その使い方です。本サービスは、ゲームを動かすのに必要な情報だけを扱います。",
   sections: [
+    { heading: "運営者", items: [OPERATOR] },
     { heading: "扱う情報", items: [
       "登録する場合：メールアドレスとパスワード。パスワードはそのままの形では保存しません（元に戻せない形に変えて保存します）。",
       "ログインの記録：ログインしたときの IPアドレスと、ブラウザの種類（User-Agent）。",
@@ -64,9 +68,15 @@ export const PRIVACY: LegalDoc = {
       "Sentry（エラー監視）：不具合が起きたときに、エラーの内容を送ります。利用者の情報・Cookie・IPアドレス・入力した内容は送らない設定にしています。",
       "Render（サーバー）と Cloudflare（通信の中継）：本サービスの置き場所と通信の通り道として、アクセスの情報が通ります。"
     ] },
-    { heading: "保存の期間と削除", items: [
-      "いまの試作版では、Cookie の期限（30日）が過ぎた後も、街の進行やアカウントの情報を自動では削除していません。",
-      "アカウントやデータの削除を希望する場合は、お問い合わせから連絡してください。本人と確認できた範囲で削除します。"
+    { heading: "保存の期間", items: [
+      "いまの試作版では、Cookie の期限（30日）が過ぎた後も、街の進行やアカウントの情報を自動では削除していません。削除は、次の依頼を受けて運営者が手で行います。"
+    ] },
+    { heading: "削除の依頼", items: [
+      "登録したアカウントの削除は、お問い合わせのGoogleフォームから依頼してください。フォームには、登録したメールアドレスと「削除を希望すること」を書いてください（パスワードは書かないでください）。",
+      "本人確認：運営者から、その登録したメールアドレスあてに確認のメールを送ります。そのメールに返信があったときだけ、本人からの依頼として削除します。返信がない場合は削除しません。",
+      "削除するもの：アカウント（メールアドレスとパスワードを変えた値）と、ログインの記録（IPアドレス・ブラウザの種類）。削除が終わったら、同じメールアドレスへお知らせします。",
+      "消せないもの：サーバーの記録（Render）と、エラーの記録（Sentry）は、それぞれのサービスの保存期間が過ぎると消えます。個別には削除できません。",
+      "ゲストの街は、誰のものかを確かめられないため（メールアドレスなど人を特定する情報を持たず、Cookie だけで見分けています）、個別の削除の依頼は受け付けられません。ブラウザの Cookie を削除すると、その街には戻れなくなります。"
     ] },
     { heading: "変更とお問い合わせ", items: [
       "扱う情報や使い方を変えたときは、このページを更新します。",
@@ -97,7 +107,9 @@ export function LegalScreen({ doc, onBack }: { doc: LegalDoc; onBack: () => void
         <h1 className="lead">{doc.title}</h1>
         <LegalBody doc={doc} />
         <div className="actions">
-          <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（GitHub）</a>
+          {CONTACT_URL
+            ? <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（Googleフォーム）</a>
+            : <button type="button" className="btn" disabled>お問い合わせ（準備中）</button>}
           <button type="button" className="btn" onClick={onBack} autoFocus>トップへ戻る</button>
         </div>
       </main>

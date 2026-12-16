@@ -57,6 +57,7 @@ p { margin: 0; }
 .title-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; }
 .link { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .link:hover { color: var(--ink); }
+.link-off { padding: 4px 0; color: var(--muted); }
 .link:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 /* 利用規約・プライバシーポリシーの本文 */
 .legal { line-height: 1.7; }
