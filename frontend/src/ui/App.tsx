@@ -13,11 +13,12 @@ import { noticeList, setNotice as withNotice, type Notices, type NoticeSource } 
 import { DressScreen } from "./DressScreen";
 import { Frame } from "./Frame";
 import { HowToScreen } from "./HowToScreen";
+import { LegalScreen, PRIVACY, TERMS } from "./LegalScreen";
 import { TitleScreen } from "./TitleScreen";
 import { ResultScreen } from "./ResultScreen";
 import { TownScreen } from "./TownScreen";
 
-export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "result" | "register" | "login";
+export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "result" | "register" | "login" | "terms" | "privacy";
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("checking");
@@ -132,11 +133,13 @@ export function App() {
   switch (screen) {
     case "checking":
       return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
-    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} starting={starting} notices={noticeList(notices)}
+    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
       user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} />;
     case "register":
     case "login":
       return <AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} />;
+    case "terms": return <LegalScreen doc={TERMS} onBack={() => setScreen("title")} />;
+    case "privacy": return <LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} />;
     case "howto": return <HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} />;
     case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
     case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
