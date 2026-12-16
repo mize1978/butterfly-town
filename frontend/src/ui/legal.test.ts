@@ -65,6 +65,8 @@ describe("問い合わせ導線", () => {
   });
 
   it("トップから、利用規約・プライバシーポリシー・お問い合わせへ行ける", () => {
+    // トップの水の初期値は window.matchMedia を見る。テストは node で動くので、動きを減らす設定ありとして置く
+    (globalThis as unknown as { window?: unknown }).window ??= { matchMedia: () => ({ matches: true }) };
     const html = renderToStaticMarkup(createElement(TitleScreen, { onGuest: () => {}, onHowTo: () => {}, onLastResult: () => {}, onTerms: () => {}, onPrivacy: () => {} }));
     expect(html).toContain("利用規約");
     expect(html).toContain("プライバシーポリシー");

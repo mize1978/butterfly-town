@@ -53,6 +53,17 @@ p { margin: 0; }
 .locked { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .locked .btn { flex: 1 1 0; min-width: max-content; }
 .locked-note { color: var(--muted); font-size: 13px; }
+/* トップの下の、利用規約・プライバシーポリシー・お問い合わせ（本文より目立たせない） */
+.title-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 13px; }
+.link { font: inherit; background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.link:hover { color: var(--ink); }
+.link:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+/* 利用規約・プライバシーポリシーの本文 */
+.legal { line-height: 1.7; }
+.legal h2 { font-size: 17px; margin: 6px 0 4px; }
+.legal ul { margin: 0; padding-left: 1.3em; }
+.legal li + li { margin-top: 4px; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .title-card .locked-block { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .title-account { display: grid; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
 .title-card .title-account .locked-block { margin: 0; padding: 0; border: 0; } /* 低い画面の .title-card .locked-block の指定より優先する */

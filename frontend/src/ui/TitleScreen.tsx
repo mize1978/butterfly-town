@@ -5,10 +5,12 @@
 import { useCallback, useState } from "react";
 import type { User } from "../api/auth";
 import { initialWaterOn, saveWaterOn, TitleWater } from "../title/TitleWater";
+import { CONTACT_URL } from "./LegalScreen";
 import { SAVE_NOTICE } from "./save-notice";
 
-export function TitleScreen({ onGuest, onHowTo, onLastResult, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
+export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
   onGuest: () => void; onHowTo: () => void; onLastResult: () => void;
+  onTerms?: () => void; onPrivacy?: () => void; // 利用規約・プライバシーポリシー
   user?: User | null; // ログイン中のユーザー
   onRegister?: () => void; onLogin?: () => void; onLogout?: () => void;
   leaving?: boolean; // ログアウトの通信の途中
@@ -47,6 +49,11 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, starting = false, 
           )}
           <p className="locked-note">{SAVE_NOTICE}進行中の街へは「ゲストで遊ぶ」から戻れます。</p>
         </div>
+        <nav className="title-legal" aria-label="規約とお問い合わせ">
+          <button type="button" className="link" onClick={onTerms}>利用規約</button>
+          <button type="button" className="link" onClick={onPrivacy}>プライバシーポリシー</button>
+          <a className="link" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
+        </nav>
       </main>
       {unavailable
         ? <button type="button" className="btn small water-toggle" disabled title="この環境では水の動きを表示できないため、静止画で表示しています">水の動き：利用できません</button>
