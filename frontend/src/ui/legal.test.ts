@@ -3,7 +3,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CONTACT_URL, LegalBody, PRIVACY, TERMS } from "./LegalScreen";
+import { CONTACT_URL, LegalBody, LegalScreen, PRIVACY, TERMS } from "./LegalScreen";
+
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc12rJ9qJtZcN6msOKz6Ufk55zzuzcRXB7xAEbC9p6Cqx54XA/viewform";
 import { TitleScreen } from "./TitleScreen";
 
 type Fs = { readFileSync(path: URL, encoding?: "utf8"): string; existsSync(path: URL): boolean };
@@ -59,7 +61,7 @@ describe("利用規約", () => {
 });
 
 describe("問い合わせ導線（Google フォーム）", () => {
-  it("窓口は Google フォーム。URL が決まるまでは null（決まったら forms の URL だけを許す）", () => {
+  it("窓口は Google フォーム（forms の URL だけを許す）", () => {
     if (CONTACT_URL !== null) expect(CONTACT_URL).toMatch(/^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/);
     const all = textOf(PRIVACY) + textOf(TERMS);
     expect(all).toContain("Googleフォーム");
@@ -68,14 +70,28 @@ describe("問い合わせ導線（Google フォーム）", () => {
     expect(all.replace(/support@mizely\.jp/g, "")).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
   });
 
-  it("トップから、利用規約・プライバシーポリシーへ行け、問い合わせは URL があればリンク・無ければ準備中と出す", () => {
+  it("トップから、利用規約・プライバシーポリシー・お問い合わせ（Google フォーム）へ行ける", () => {
     // トップの水の初期値は window.matchMedia を見る。テストは node で動くので、動きを減らす設定ありとして置く
     (globalThis as unknown as { window?: unknown }).window ??= { matchMedia: () => ({ matches: true }) };
     const html = renderToStaticMarkup(createElement(TitleScreen, { onGuest: () => {}, onHowTo: () => {}, onLastResult: () => {}, onTerms: () => {}, onPrivacy: () => {} }));
     expect(html).toContain("利用規約");
     expect(html).toContain("プライバシーポリシー");
-    if (CONTACT_URL) expect(html).toContain(`href="${CONTACT_URL}"`);
-    else expect(html).toContain("お問い合わせ（準備中）");
+    expect(html).toContain(`href="${FORM_URL}"`);
+    expect(html).toContain(">お問い合わせ</a>");
+    expect(html).not.toContain("準備中");
+  });
+
+  it("窓口の URL は本番の Google フォーム（回答者用）。新しいタブで開き、遷移元を渡さない", () => {
+    expect(CONTACT_URL).toBe(FORM_URL);
+    for (const html of [
+      renderToStaticMarkup(createElement(TitleScreen, { onGuest: () => {}, onHowTo: () => {}, onLastResult: () => {}, onTerms: () => {}, onPrivacy: () => {} })),
+      renderToStaticMarkup(createElement(LegalScreen, { doc: PRIVACY, onBack: () => {} }))
+    ]) {
+      expect(html).toContain(`href="${FORM_URL}" target="_blank" rel="noopener noreferrer"`);
+      // 本文の「下の『お問い合わせ』」と同じ名前のリンクにする
+      expect(html).toContain(">お問い合わせ</a>");
+      expect(html).not.toContain("準備中");
+    }
   });
 });
 
