@@ -3,8 +3,8 @@
 // 扱う情報を増やしたら、ここも直す。問い合わせは個人のメールアドレスを出さず、Google フォームで受ける
 import { Frame } from "./Frame";
 
-// Google フォームの URL（docs.google.com/forms/… か forms.gle/…）。フォームを作るまでは null で、画面には「準備中」と出す
-export const CONTACT_URL: string | null = null;
+// 問い合わせの Google フォーム（回答者用の URL）。null にすると、画面には「準備中」と出す
+export const CONTACT_URL: string | null = "https://docs.google.com/forms/d/e/1FAIpQLSc12rJ9qJtZcN6msOKz6Ufk55zzuzcRXB7xAEbC9p6Cqx54XA/viewform";
 
 export type LegalDoc = { title: string; updated: string; intro: string; sections: { heading: string; items: string[] }[] };
 
@@ -108,7 +108,7 @@ export function LegalScreen({ doc, onBack }: { doc: LegalDoc; onBack: () => void
         <LegalBody doc={doc} />
         <div className="actions">
           {CONTACT_URL
-            ? <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ（Googleフォーム）</a>
+            ? <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
             : <button type="button" className="btn" disabled>お問い合わせ（準備中）</button>}
           <button type="button" className="btn" onClick={onBack} autoFocus>トップへ戻る</button>
         </div>
