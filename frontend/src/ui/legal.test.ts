@@ -58,19 +58,43 @@ describe("利用規約", () => {
   });
 });
 
-describe("問い合わせ導線", () => {
-  it("個人のメールアドレスを出さず、公開の窓口（GitHub の Issue）へつなぐ", () => {
-    expect(CONTACT_URL).toBe("https://github.com/mize1978/butterfly-town/issues/new");
-    expect(textOf(PRIVACY) + textOf(TERMS)).not.toMatch(/@[a-z0-9-]+\.[a-z]/i);
+describe("問い合わせ導線（Google フォーム）", () => {
+  it("窓口は Google フォーム。URL が決まるまでは null（決まったら forms の URL だけを許す）", () => {
+    if (CONTACT_URL !== null) expect(CONTACT_URL).toMatch(/^https:\/\/(docs\.google\.com\/forms\/|forms\.gle\/)/);
+    const all = textOf(PRIVACY) + textOf(TERMS);
+    expect(all).toContain("Googleフォーム");
+    expect(all).not.toContain("GitHub の Issue");
+    expect(all).not.toMatch(/@[a-z0-9-]+\.[a-z]/i); // 個人のメールアドレスを載せない
   });
 
-  it("トップから、利用規約・プライバシーポリシー・お問い合わせへ行ける", () => {
+  it("トップから、利用規約・プライバシーポリシーへ行け、問い合わせは URL があればリンク・無ければ準備中と出す", () => {
     // トップの水の初期値は window.matchMedia を見る。テストは node で動くので、動きを減らす設定ありとして置く
     (globalThis as unknown as { window?: unknown }).window ??= { matchMedia: () => ({ matches: true }) };
     const html = renderToStaticMarkup(createElement(TitleScreen, { onGuest: () => {}, onHowTo: () => {}, onLastResult: () => {}, onTerms: () => {}, onPrivacy: () => {} }));
     expect(html).toContain("利用規約");
     expect(html).toContain("プライバシーポリシー");
-    expect(html).toContain(`href="${CONTACT_URL}"`);
+    if (CONTACT_URL) expect(html).toContain(`href="${CONTACT_URL}"`);
+    else expect(html).toContain("お問い合わせ（準備中）");
+  });
+});
+
+describe("運営者と削除の依頼", () => {
+  it("運営者は「みぜ」（個人）と書く", () => {
+    expect(textOf(TERMS)).toContain("運営者：みぜ（個人）");
+    expect(textOf(PRIVACY)).toContain("運営者：みぜ（個人）");
+  });
+
+  it("削除の依頼の受け方と本人確認（登録したメールアドレスへの確認メールと返信）を書く", () => {
+    const privacy = textOf(PRIVACY);
+    expect(privacy).toContain("登録したメールアドレス");
+    expect(privacy).toContain("確認のメール");
+    expect(privacy).toContain("返信");
+    expect(privacy).toContain("消せないもの");
+  });
+
+  it("ゲストの街は人を特定する情報を持たないため、本人確認ができないことを正直に書く", () => {
+    expect(read("../../../backend/db/schema.rb")).toMatch(/create_table "guests"[\s\S]*?token_digest/);
+    expect(textOf(PRIVACY)).toContain("ゲストの街は、誰のものかを確かめられない");
   });
 });
 
