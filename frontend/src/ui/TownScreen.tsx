@@ -15,7 +15,8 @@ import type { Town } from "../core/world";
 import { Session } from "../game/session";
 import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isNpcSpot, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type NpcSpotId, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import { LUKA, TALKING_NPCS, talkingNpc } from "../game/fixed-npcs";
-import { awayLine, placeResidents, talkLabels } from "../game/residents";
+import { awayLine, placeResidents, residentName, talkLabels } from "../game/residents";
+import { LONGEST_ERRAND, longestStatus, longestWhere } from "../game/info-reserve";
 import { RepairBench } from "./RepairBench";
 import { RepairBenchTouch } from "./RepairBenchTouch";
 
@@ -309,6 +310,18 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
             {/* 街の絵・情報・操作をひとまとまりにして画面の中央に置く（絵の縦横比は 1375×825＝5:3 のまま） */}
             <div className="town-stage" inert={overlay !== null}>
               <div className="town-top" ref={topBar}>
+              {/* PC：いちばん長い中身の見本（town-info-probe）を見えないまま同じマス目に重ね、その高さを最初から取っておく。
+                  依頼の進み具合・時間帯で札が長くなっても情報欄が折り返さず、街の絵の大きさ・位置が変わらない */}
+              <div className="town-info-slot">
+              {!phone && (
+                <div className="town-info town-info-probe" aria-hidden="true">
+                  <button type="button" className="badge errand-badge" tabIndex={-1}>{LONGEST_ERRAND}<span className="errand-map">地図で見る</span></button>
+                  <span className="town-name">{session.town.name}</span>
+                  {playthrough && <span className="badge town-status">{longestStatus(playthrough.timeSlots)}</span>}
+                  {playthrough?.residents.map((r) => <span key={r.key} className="badge resident-away">{awayLine({ key: r.key, name: residentName(r.key), where: longestWhere(session.town) })}</span>)}
+                  <span className="badge">ゲスト・位置と修理は保存なし</span>
+                </div>
+              )}
               <div className="town-info" aria-label="街の情報">
                 {goal ? (
                   // 依頼の札は、押すと地図を開いて次の行き先（次はここ）を見せる
@@ -329,6 +342,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                     <span className="badge">ゲスト・位置と修理は保存なし</span>
                   </>
                 )}
+              </div>
               </div>
               {!phone && slotBar}
               </div>
