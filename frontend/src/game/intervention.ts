@@ -1,12 +1,14 @@
 // 特殊介入（#33）の画面の決まり。A（うわさを流す）と B（集まる場を作る）を合わせて1プレイ3回まで。
-// 事実・場所の名前は config/residents.yml に合わせた仮の文（住民の名前と同じく、正式名は未定）
+// 事実の文は config/residents.yml の facts を、住民の表示名（residentName）で書いたもの。場所の名前は仮
 import type { PlaythroughState } from "../api/playthrough";
+import { residentName } from "./residents";
 
 export const FACTS = [
-  { key: "e1", label: "Bは昨年の準備に参加しなかった" },
-  { key: "e2", label: "Bは急な家族の用事で準備に参加できなかった" }
+  { key: "e1", label: `${residentName("b")}は昨年の準備に参加しなかった` },
+  { key: "e2", label: `${residentName("b")}は急な家族の用事で準備に参加できなかった` }
 ] as const;
 export const RESIDENTS = ["a", "b", "c"] as const;
+export const residentOptions = RESIDENTS.map((key) => ({ key, label: residentName(key) })); // 「だれに」の選択肢
 export const GATHERING_PLACES = [{ key: "plaza", label: "広場" }, { key: "shop", label: "店" }] as const;
 
 // 介入できない理由（押せないときに添える文）。できるなら null。

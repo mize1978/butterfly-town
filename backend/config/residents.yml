@@ -1,6 +1,8 @@
 # 街の AI 住民（MVP は3人）と、住民が知りうる出来事・場所。DB には key を文字列で保存する（residents.key など）。
 # すべて仮（技術試作 three-resident-spike の住民 A・B・C と出来事 e1・e2 を、本編の key に合わせて移した）。
-# 名前・正式な人格や目標は未決定。key を変えるときは residents の CHECK 制約（residents_key_in_catalog）もマイグレーションで変える
+# 正式な人格や目標は未決定。key を変えるときは residents の CHECK 制約（residents_key_in_catalog）もマイグレーションで変える
+# name：プレイヤーに見える表示名（a＝Ren・b＝Tetsu・c＝Yuki）。DB・判断・記憶は key のまま。画面の RESIDENT_NAMES と同じにする。
+# facts・memories・goals の文の A・B・C は key a・b・c の住民のこと（保存済みの記憶と同じ書き方のまま。会話の実LLM へは名前に直して渡す）
 #
 # routine：日課。時間帯（朝・昼・夜）ごとに Rails がその場所へ動かす（#8）。最初の場所は朝の場所
 # memories：街を始めたときに本人が知っていること（fact_key は facts の key）
@@ -12,18 +14,21 @@ facts:
 
 residents:
   - key: a
+    name: Ren
     personality: [約束を重視]
     goals: [祭りを成功させる]
     routine: { morning: plaza, noon: plaza, night: home_a }
     memories:
       - { fact_key: e1, interpretation: Bは約束を軽く考えているのかもしれない }
   - key: b
+    name: Tetsu
     personality: [拒絶に慎重]
     goals: [店番と祭りへの協力を両立]
     routine: { morning: home_b, noon: shop, night: home_b }
     memories:
       - { fact_key: e2, interpretation: 事情をAに説明できていない }
   - key: c
+    name: Yuki
     personality: [秘密を守りたい]
     goals: [AとBの協力を助ける]
     routine: { morning: shop, noon: plaza, night: home_c }

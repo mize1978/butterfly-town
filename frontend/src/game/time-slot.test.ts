@@ -24,27 +24,27 @@ describe("時間帯の呼び方", () => {
 });
 
 describe("出来事の文", () => {
-  it("相談・伝える・誘う・準備を、住民の名前（仮の key）で書く。事実の中身は出さない", () => {
-    expect(describeEvent({ kind: "consulted", actorKey: "a", targetKey: "c", factKey: null })).toBe("住民aが住民cに相談した");
-    expect(describeEvent({ kind: "told", actorKey: "c", targetKey: "a", factKey: "e2" })).toBe("住民cが住民aに、知っていることを伝えた");
-    expect(describeEvent({ kind: "invited", actorKey: "a", targetKey: "b", factKey: null })).toBe("住民aが住民bを準備に誘った");
-    expect(describeEvent({ kind: "worked", actorKey: "b", targetKey: null, factKey: null })).toBe("住民bが祭りの準備をした");
+  it("相談・伝える・誘う・準備を、住民の表示名（a＝Ren・b＝Tetsu・c＝Yuki）で書く。事実の中身は出さない", () => {
+    expect(describeEvent({ kind: "consulted", actorKey: "a", targetKey: "c", factKey: null })).toBe("RenがYukiに相談した");
+    expect(describeEvent({ kind: "told", actorKey: "c", targetKey: "a", factKey: "e2" })).toBe("YukiがRenに、知っていることを伝えた");
+    expect(describeEvent({ kind: "invited", actorKey: "a", targetKey: "b", factKey: null })).toBe("RenがTetsuを準備に誘った");
+    expect(describeEvent({ kind: "worked", actorKey: "b", targetKey: null, factKey: null })).toBe("Tetsuが祭りの準備をした");
   });
 
   it("#33：うわさ（中身は出さない）・集まりの告知・開かれた集まり（来た住民／誰も来なかった）", () => {
-    expect(describeEvent({ kind: "rumored", actorKey: "player", targetKey: "a", factKey: "e2" })).toBe("住民aにうわさを流した");
+    expect(describeEvent({ kind: "rumored", actorKey: "player", targetKey: "a", factKey: "e2" })).toBe("Renにうわさを流した");
     expect(describeEvent({ kind: "gathering_announced", actorKey: "player", targetKey: null, factKey: null, place: "plaza", at: 3 }))
       .toBe("広場で2日目の朝に集まりがあると告知した");
     expect(describeEvent({ kind: "gathering_held", actorKey: "player", targetKey: null, factKey: null, place: "plaza", attendees: ["b"] }))
-      .toBe("広場で集まりが開かれた（来たのは住民b）");
+      .toBe("広場で集まりが開かれた（来たのはTetsu）");
     expect(describeEvent({ kind: "gathering_held", actorKey: "player", targetKey: null, factKey: null, place: "shop", attendees: [] }))
       .toBe("店で集まりが開かれた（誰も来なかった）");
   });
 
   it("#55：移動は行き先へ向かうことにした、返事は受けた・断ったと書く", () => {
-    expect(describeEvent({ kind: "moved", actorKey: "a", targetKey: null, factKey: null, moveTo: "shop" })).toBe("住民aが店へ向かうことにした");
-    expect(describeEvent({ kind: "accepted", actorKey: "b", targetKey: "a", factKey: null })).toBe("住民bが住民aの誘いを受けた");
-    expect(describeEvent({ kind: "declined", actorKey: "b", targetKey: "a", factKey: null })).toBe("住民bが住民aの誘いを断った");
+    expect(describeEvent({ kind: "moved", actorKey: "a", targetKey: null, factKey: null, moveTo: "shop" })).toBe("Renが店へ向かうことにした");
+    expect(describeEvent({ kind: "accepted", actorKey: "b", targetKey: "a", factKey: null })).toBe("TetsuがRenの誘いを受けた");
+    expect(describeEvent({ kind: "declined", actorKey: "b", targetKey: "a", factKey: null })).toBe("TetsuがRenの誘いを断った");
   });
 });
 
