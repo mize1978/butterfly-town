@@ -97,6 +97,6 @@ describe("音のボタン", () => {
   it("メニューに、曲名と AI で作った曲であることを書く", () => {
     const menu = renderToStaticMarkup(createElement(TownMenu, { onClose: nop, onExitToTitle: nop }));
     expect(menu).toContain(BGM_CREDIT);
-    expect(BGM_CREDIT).toMatch(/紫月夜のオルゴール.*Mureka.*AI/);
+    expect(BGM_CREDIT).toMatch(/空想の扉にて.*Mureka.*AI/);
   });
 });
