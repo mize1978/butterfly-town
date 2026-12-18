@@ -72,7 +72,12 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .title-signed-in { margin: 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .title-signed-in .email { color: var(--ink); font-weight: 700; }
 /* S02 登録・S03 ログイン（#16） */
-.auth-page { max-width: 480px; }
+/* 登録・ログイン：トップと同じ街の背景の上のカード。入力欄は読みやすいよう左寄せ */
+.auth-card .auth-form, .auth-card .auth-field { text-align: left; }
+.auth-card .note { font-size: 13px; margin: 0; color: var(--muted); }
+.auth-card .actions { margin: 0; }
+.auth-card .actions .btn { flex: 1 1 0; min-width: max-content; }
+@media (max-width: 640px) { .title-screen:has(.auth-card) { padding-bottom: 68px; } } /* 右下のボタンをカードに重ねない */
 .auth-form { display: grid; gap: 16px; }
 .auth-field { display: grid; gap: 6px; }
 .auth-field label { font-weight: 700; font-size: 15px; }
@@ -538,3 +543,6 @@ button.badge.errand-badge:disabled { cursor: default; }
   .tb-rotate { right: 4px; margin-right: 0; bottom: 50%; margin-bottom: -20px; }
   .tbench > .tb-actions { grid-area: acts; }
 }
+
+/* 低い画面では、トップ・登録・ログインのカードの下を空けて、右下のボタン（音・水の動き）と重ねない */
+@media (max-width: 640px) and (max-height: 800px), (max-height: 480px) { .title-screen { padding-bottom: 68px; } }
