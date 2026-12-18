@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { dialogKeys } from "./dialog";
 import { Locked } from "./Frame";
 import { HowToBody } from "./HowToScreen";
-import { BGM_CREDIT } from "../audio/bgm";
 import { SAVE_NOTICE } from "./save-notice";
 import { SoundButton } from "./SoundButton";
 
@@ -38,7 +37,6 @@ export function TownMenu({ onClose, onExitToTitle, aiDecisions, aiConversation }
             <button type="button" className="btn wide" onClick={() => setView("howto")}>遊び方</button>
             <button type="button" className="btn wide" onClick={() => setView("save")}>保存・中断</button>
             <SoundButton className="btn wide" />
-            <p className="locked-note">{BGM_CREDIT}</p>
             <Locked labels={["記録", "着せ替え"]} note="試作版：記録・着せ替えは準備中です" />
             <button type="button" className="btn wide" onClick={() => setView("leave")}>トップへ戻る</button>
           </>
