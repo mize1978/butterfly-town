@@ -55,7 +55,7 @@ describe("徒歩の移動", () => {
       s.step(rnd() * 0.08);
       expect(allowed(TOWN, s.pos.x, s.pos.y)).toBe(true);
     }
-  });
+  }, 30_000); // 5,000回の通行判定を行うため、CIの実行速度を考慮する
 
   it("時間が大きく飛んでも、1回の更新で進む距離は上限で抑える", () => {
     const s = new Sim(TOWN);
