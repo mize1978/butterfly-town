@@ -75,7 +75,7 @@ describe("保存についての案内", () => {
     for (const user of [null, { email: "player@example.test" }]) {
       const html = renderToStaticMarkup(title(user));
       expect(html).not.toMatch(/<button[^>]*>つづきから<\/button>/);
-      expect(staticText(title(user))).toContain("進行中の街へは「ゲストで遊ぶ」から戻れます。");
+      expect(staticText(title(user))).toContain("進行中の街へは「続きから遊ぶ」から戻れます。");
     }
   });
 

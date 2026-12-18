@@ -34,7 +34,7 @@ export function HowToBody({ aiDecisions, aiConversation }: { aiDecisions?: boole
   );
 }
 
-export function HowToScreen({ onStart, onBack, starting = false }: { onStart: () => void; onBack: () => void; starting?: boolean }) {
+export function HowToScreen({ ongoing = false, onStart, onBack, starting = false }: { ongoing?: boolean; onStart: () => void; onBack: () => void; starting?: boolean }) {
   useStartAtTop();
   // 街に入る前でも方式を書けるよう、地図（小さい）を読んで ai を見る。読めなければ方式は書かない
   const [ai, setAi] = useState<{ decisions?: boolean; conversation?: boolean }>({});
@@ -46,7 +46,7 @@ export function HowToScreen({ onStart, onBack, starting = false }: { onStart: ()
   return (
     <WideCard label="遊び方" footer={
         <div className="actions">
-          <button type="button" className="btn primary" onClick={onStart} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "ゲストで始める →"}</button>
+          <button type="button" className="btn primary" onClick={onStart} disabled={starting} autoFocus>{starting ? "街を準備しています…" : ongoing ? "続きから遊ぶ →" : "ゲストで始める →"}</button>
           <button type="button" className="btn" onClick={onBack}>トップへ戻る</button>
         </div>
     }>

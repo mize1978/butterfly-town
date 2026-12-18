@@ -30,6 +30,8 @@ import { GameView } from "./GameView";
 import { TownMap } from "./TownMap";
 import { nextStop, stopHint } from "../game/landmarks";
 import { TownMenu } from "./TownMenu";
+import { Prologue } from "./Prologue";
+import { FIRST_HINT, RESUME_NOTE_MS, resumeLine, type Intro } from "../game/prologue";
 import { PHONE_QUERY } from "../game/view-size";
 import { InterventionPanel } from "./InterventionPanel";
 import { slotAdvanceBlocked } from "../game/intervention";
@@ -42,10 +44,10 @@ const SLOT_IDLE: SlotView = { sending: false, error: null, note: null, last: nul
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; town: Town };
 // 住民との会話は、話している住民の id（resident-a など）で持つ。
 // bench：作業台（修理パズル）、bench-note：作業台を使えないときの短い案内（依頼を受ける前・直した後）
-type Overlay = null | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget" | PartSpotId | ResidentSpotId | NpcSpotId;
+type Overlay = null | "prologue" | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget" | PartSpotId | ResidentSpotId | NpcSpotId;
 const opens = (id: SpotId, r: Repair): Overlay => (id === "bench" ? (canUseBench(r) ? "bench" : "bench-note") : id);
 const FAR_NOTE_MS = 2500; // 遠くをタップしたときの案内を出しておく時間
-const FRAME_LABEL: Record<"menu" | "map" | "shop" | "bench" | "bench-note" | "budget", string> = { menu: "街・徒歩", map: "地図", shop: "スクーター修理・依頼", bench: "作業台・修理", "bench-note": "作業台", budget: "中断" };
+const FRAME_LABEL: Record<"prologue" | "menu" | "map" | "shop" | "bench" | "bench-note" | "budget", string> = { prologue: "プロローグ", menu: "街・徒歩", map: "地図", shop: "スクーター修理・依頼", bench: "作業台・修理", "bench-note": "作業台", budget: "中断" };
 const frameLabel = (o: Exclude<Overlay, null>) =>
   (isResidentSpot(o as SpotId) ? "住民との会話" : isNpcSpot(o as SpotId) ? "会話" : partOfSpot(o as SpotId) ? "部品の発見" : FRAME_LABEL[o as keyof typeof FRAME_LABEL]);
 
@@ -67,12 +69,16 @@ const WALK_HINT_KEY = "butterfly-town.walk-hint-seen";
 function walkHintSeen(): boolean { try { return localStorage.getItem(WALK_HINT_KEY) === "1"; } catch { return false; } }
 function saveWalkHintSeen() { try { localStorage.setItem(WALK_HINT_KEY, "1"); } catch { /* 保存できなくても続ける */ } }
 
-type Props = { playthrough: PlaythroughState | null; onPlaythroughChange: (s: PlaythroughState) => void; onExitToTitle: () => void; onShowResult: () => void };
+// intro：街へ入るときの見せ方（new＝プロローグ、resume＝現在の日時を短く）。見せ終わったら onIntroDone
+type Props = { intro?: Intro; onIntroDone?: () => void; playthrough: PlaythroughState | null; onPlaythroughChange: (s: PlaythroughState) => void; onExitToTitle: () => void; onShowResult: () => void };
 
-export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, onShowResult }: Props) {
+export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythroughChange, onExitToTitle, onShowResult }: Props) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [overlay, setOverlay] = useState<Overlay>(intro === "new" ? "prologue" : null);
+  const [firstHint, setFirstHint] = useState(intro === "new"); // 新しい街の最初の案内（Ren に話しかける）だけを出している間
+  const [resumeNote, setResumeNote] = useState(intro === "resume");
+  const main = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const mapButton = useRef<HTMLButtonElement>(null);
   const talkButton = useRef<HTMLButtonElement>(null);
@@ -215,9 +221,20 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   const npcTalk = overlay && isNpcSpot(overlay as SpotId) ? talkingNpc(overlay as NpcSpotId) : null;
   const talking = overlay && isResidentSpot(overlay as SpotId) ? session?.residentOf(overlay as ResidentSpotId) ?? null : null;
 
+  // 誰かと話す・何かを調べる・時間帯を進めると、最初の案内は終わり、いつもの案内に戻る
+  useEffect(() => {
+    if ((overlay && overlay !== "prologue" && overlay !== "menu" && overlay !== "map") || (playthrough?.timeIndex ?? 0) > 0) setFirstHint(false);
+  }, [overlay, playthrough?.timeIndex]);
+  // 続きから：現在の日時を、街の読み込みが終わってから短く出して消す
+  useEffect(() => {
+    if (!session || !resumeNote) return;
+    const t = setTimeout(() => { setResumeNote(false); onIntroDone?.(); }, RESUME_NOTE_MS);
+    return () => clearTimeout(t);
+  }, [session, resumeNote, onIntroDone]);
+
   // 会話は何も重ねていないときだけ開く（メニューから会話へ切り替わらない）。閉じたら、開いたボタンへフォーカスを戻す。
   // 予算不足の案内を保留していたら、閉じたあとにそれを出す（フォーカスは案内の「街に戻る」へ）
-  const close = (back: RefObject<HTMLButtonElement | null>) => {
+  const close = (back: RefObject<HTMLElement | null>) => {
     const next = afterClose(overlay, budgetPending);
     if (overlay === "budget") setBudgetPending(false);
     setOverlay(next);
@@ -298,7 +315,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
 
   return (
     <Frame label={overlay ? frameLabel(overlay) : "街・徒歩"} actions={menuToggle} className="town-frame">
-      <main className="town-main">
+      <main className="town-main" ref={main} tabIndex={-1}>
         {load.status === "loading" && <p className="status">街の地図を読み込んでいます…</p>}
         {load.status === "error" && (
           <div className="status error" role="alert">
@@ -325,7 +342,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                 </div>
               )}
               <div className="town-info" aria-label="街の情報">
-                {goal ? (
+                {firstHint ? null : goal ? (
                   // 依頼の札は、押すと地図を開いて次の行き先（次はここ）を見せる
                   <button type="button" className="badge errand-badge" aria-live="polite" aria-haspopup="dialog" aria-controls="town-map"
                     title="地図で場所を見る" disabled={overlay !== null} onClick={() => setOverlay("map")}>{badge}<span className="errand-map">地図で見る</span></button>
@@ -358,7 +375,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                 // 近くにいる間は「タップすると話せます」と添える。移動の説明は初回だけ
                 <div className="town-actions">
                   <p className="hint" id="talk-hint" aria-live="polite">
-                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${tapToDo(near)}。` : !walked && !hintSeen ? `行きたい場所をタップすると歩きます。長押しで歩き続けます。${goalHint ?? ""}` : goalHint ?? ""}
+                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${tapToDo(near)}。` : firstHint ? FIRST_HINT : !walked && !hintSeen ? `行きたい場所をタップすると歩きます。長押しで歩き続けます。${goalHint ?? ""}` : goalHint ?? ""}
                   </p>
                 </div>
               ) : (
@@ -367,12 +384,14 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
                     {verb(near)} →
                   </button>
                   <p className="hint" id="talk-hint">
-                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${canDo(near)}。` : goalHint ?? "住民やスクーター修理に近づくと話せます。"}
-                    行きたい場所をクリックすると歩きます（長押しで歩き続けます）。
+                    {selected && near !== selected ? `${approach(selected)}。` : near ? `${canDo(near)}。` : firstHint ? FIRST_HINT : goalHint ?? "住民やスクーター修理に近づくと話せます。"}
+                    {!firstHint && "行きたい場所をクリックすると歩きます（長押しで歩き続けます）。"}
                   </p>
                 </div>
               )}
             </div>
+            {resumeNote && playthrough && <p className="resume-note" role="status">{resumeLine(playthrough)}</p>}
+            {overlay === "prologue" && <Prologue onDone={() => { onIntroDone?.(); close(main); }} />}
             {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} aiDecisions={session.town.aiDecisions ?? false} aiConversation={session.town.aiConversation ?? false} />}
             {talking && (
