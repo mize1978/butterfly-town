@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TitleShell } from "../ui/TitleShell";
 import { TownMenu } from "../ui/TownMenu";
+import { TitleScreen } from "../ui/TitleScreen";
 import { Bgm, BGM_CREDIT, BGM_LOOP, BGM_SRC } from "./bgm";
 import { LoopPlayer } from "./loop-player";
 
@@ -94,10 +95,14 @@ describe("音のボタン", () => {
     for (const html of [title, menu]) expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>音：オフ<\/button>/);
   });
 
-  it("メニューに、曲名・作者・利用許諾（CC BY 4.0）・手を加えたことを、リンクつきで書く", () => {
+  it("トップのCreditsに曲名・作者・許諾・変更内容を残し、メニューには出さない", () => {
+    const credits = renderToStaticMarkup(createElement(TitleScreen, { onGuest: nop, onHowTo: nop, onLastResult: nop }));
+    expect(credits).toContain("<summary");
+    expect(credits).toContain("Credits");
     const menu = renderToStaticMarkup(createElement(TownMenu, { onClose: nop, onExitToTitle: nop }));
     expect(BGM_CREDIT).toMatchObject({ title: "Bushwick Tarantella Loop", artist: "Kevin MacLeod", license: "CC BY 4.0" });
-    for (const t of [BGM_CREDIT.title, BGM_CREDIT.artist, BGM_CREDIT.license, "音量と形式を変更", 'href="https://creativecommons.org/licenses/by/4.0/"', 'href="https://incompetech.com/']) expect(menu).toContain(t);
+    for (const t of [BGM_CREDIT.title, BGM_CREDIT.artist, BGM_CREDIT.license, "Volume adjusted", 'href="https://creativecommons.org/licenses/by/4.0/"', 'href="https://incompetech.com/']) expect(credits).toContain(t);
+    expect(menu).not.toContain(BGM_CREDIT.title);
   });
 });
 
