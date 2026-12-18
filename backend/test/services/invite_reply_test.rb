@@ -123,13 +123,14 @@ class InviteReplyTest < ActiveSupport::TestCase
     assert_equal({ "type" => "move", "to" => "shop", "from" => 3, "until" => 4 }, resident("a").current_plan)
   end
 
-  test "判断の入力には未回答の誘い・自分の誘いの結果・いつもの居場所が入り、受けた誘い・ほかの住民の記憶・実際の現在地は入らない" do
+  test "判断の入力には未回答の誘い・自分の誘いの結果・自分が引き受けた誘い・いつもの居場所が入り、ほかの住民の約束・記憶・実際の現在地は入らない" do
     script = Script.new
     run_until(script, 7)
 
     b5 = script.context_of(5, "b")
     assert_equal [ { "from" => "a", "task" => "setup" } ], b5["invites_to_me"]
     assert_equal [], b5["my_invites"]
+    assert_equal [], b5["my_promises"], "まだ返事をしていない誘いは、約束に入れない"
     # t5 の時点で A は店から家へ戻っているが、入力に入るのは日課（公開情報）だけ
     assert_equal({ "a" => { "morning" => "plaza", "noon" => "plaza", "night" => "home_a" },
                    "c" => { "morning" => "shop", "noon" => "plaza", "night" => "home_c" } }, b5["usual_places"])
@@ -137,14 +138,28 @@ class InviteReplyTest < ActiveSupport::TestCase
 
     b6 = script.context_of(6, "b")
     assert_equal [], b6["invites_to_me"], "受けた後は未回答の誘いに入らない"
-    refute(b6.keys.any? { _1.include?("accept") }, "受けた誘いは入力に入れない")
-    assert_equal "worked", @pt.world_events.find_by!(time_index: 6).kind, "受けた誘いは Rails 側で作業ルールに使う"
+    assert_equal [ { "from" => "a", "task" => "setup" } ], b6["my_promises"], "本人が受けた誘いは、本人の入力に入る"
+    assert_equal "worked", @pt.world_events.find_by!(time_index: 6).kind
 
     a3 = script.context_of(3, "a")
     assert_equal "shop", a3["location"]
     assert_equal [ "c" ], a3["present"]
     assert_equal({ "morning" => "home_b", "noon" => "shop", "night" => "home_b" }, a3["usual_places"]["b"])
     assert_equal [ { "to" => "b", "task" => "setup", "status" => "accepted" } ], script.context_of(7, "a")["my_invites"]
+    assert_equal [], script.context_of(7, "a")["my_promises"], "a は受けていない（b の約束は my_invites の結果としてだけ見える）"
+  end
+
+  test "断った誘いは、引き受けた約束に入れない" do
+    run_until(Script.new([ 5, "b" ] => reply("a", "decline")), 5)
+    context = ResidentContext.build(resident("b"), @pt.reload, locations: @pt.residents.to_h { [ _1.key, _1.location_key ] })
+    assert_equal [], context["my_promises"]
+    assert_equal [], context["invites_to_me"]
+  end
+
+  test "引き受けた後も、準備をするかは本人が選ぶ（日課を続けても成り立ち、準備は増えない）" do
+    run_until(Script.new([ 6, "b" ] => CONTINUE), 6)
+    assert_equal 0, @pt.reload.festival_progress
+    assert_empty @pt.world_events.where(time_index: 6, actor_key: "b")
   end
 
   test "受けた後でも、夜は判断の機会が無い。前の時間帯に記憶を得ていなければ、ひとりでは判断しない" do

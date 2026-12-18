@@ -78,13 +78,12 @@ class LlmResponderTest < ActiveSupport::TestCase
     assert_equal ProposalValidator::ACTIONS, schema.dig(:properties, :action_type, :enum)
   end
 
-  test "#55：誘い・自分の誘いの結果・いつもの居場所を渡し、返事の相手として離れた誘い主も選べる。受けた誘いは渡さない" do
+  test "#55：誘い・自分の誘いの結果・いつもの居場所を渡し、返事の相手として離れた誘い主も選べる" do
     context = CONTEXT.merge(
       "resident_key" => "b", "present" => [], "memories" => [],
       "invites_to_me" => [ { "from" => "a", "task" => "setup" } ],
       "my_invites" => [ { "to" => "c", "task" => "setup", "status" => "declined" } ],
-      "usual_places" => { "a" => { "morning" => "plaza", "noon" => "plaza", "night" => "home_a" } },
-      "accepted_invites_to_me" => [ { "from" => "zzz", "task" => "setup" } ]
+      "usual_places" => { "a" => { "morning" => "plaza", "noon" => "plaza", "night" => "home_a" } }
     )
     client = FakeClient.new(reply: reply(actor: "b", action_type: "reply", target: "a",
                                          params: { "task" => "setup", "answer" => "accept" }))
@@ -94,13 +93,28 @@ class LlmResponderTest < ActiveSupport::TestCase
     assert_includes text, "あなた宛ての、まだ返事をしていない誘い"
     assert_includes text, "declined"
     assert_includes text, "home_a"
-    refute_includes text, "zzz"
     assert_includes req[:system_], "reply（誘いへの返事）だけは"
     schema = req.dig(:output_config, :format, :schema)
     assert_equal [ "a" ], schema.dig(:properties, :target, :anyOf, 0, :enum)
     assert_includes schema.dig(:properties, :params, :required), "answer"
     assert_equal({ "task" => "setup", "answer" => "accept" }, proposal["params"])
-    assert_equal "v3", LlmResponder.config.fetch("prompt_version")
+    assert_equal "v4", LlmResponder.config.fetch("prompt_version")
+  end
+
+  # 2026-12-19：誘いを受けた住民が、受けたことを知らされないまま次の行動を選んでいた（本番で、受けた後の準備が続けて0回）。
+  # 本人がした約束なので、本人の情報として渡す。ただし、どうするかは本人が決める（準備をするようには書かない）
+  test "本人が引き受けた誘いを渡す。どうするかは本人が決めると書き、指示文と選べる行動は変えない" do
+    client = FakeClient.new(reply: reply)
+    responder(client).call_billed(CONTEXT)
+    responder(client).call_billed(CONTEXT.merge("my_promises" => [ { "from" => "c", "task" => "setup" } ]))
+    without, with = client.created
+    me = ->(req) { JSON.parse(req[:messages].first[:content][/\{.*\}(?=\n\n## 選べる行動)/m]) }
+    label = "あなたが引き受けた誘い（受けると返事をしたもの。これからどうするかは、あなたが決める）"
+    assert_equal [ { "from" => "c", "task" => "setup" } ], me.(with).fetch(label)
+    assert_equal [], me.(without).fetch(label)
+    assert_equal me.(without).except(label), me.(with).except(label), "ほかの情報は変わらない"
+    assert_equal without[:system_], with[:system_]
+    assert_equal without[:output_config], with[:output_config], "約束があっても、選べる行動は減らさない"
   end
 
   test "返答の行動案と使用量を返す。使わない params（null）は外す" do
