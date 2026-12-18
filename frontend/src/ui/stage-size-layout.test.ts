@@ -26,15 +26,25 @@ function topLevel(src: string): string {
 const decls = (block: string, selector: string) =>
   [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel]) => sel.split(",").map((s) => s.trim()).includes(selector)).map(([, , body]) => body).join(";");
 
-describe("PC：読み込み直後に街の絵の大きさが変わらない", () => {
-  const wrap = decls(topLevel(css), ".world-wrap");
+// 2026-12-19：大きい画面で左右が大きく余っていたので、5:3 の固定をやめ、街の絵の枠を「画面の幅いっぱい × 残りの高さいっぱい」にした。
+// 絵は引き伸ばさず、枠と同じ形に映す範囲を広げる（game/view-size.ts の desktopViewSize）
+describe("PC：街の絵の枠は、残りの幅と高さをすべて使う", () => {
+  const top = topLevel(css), wrap = decls(top, ".world-wrap"), stage = decls(top, ".town-stage");
 
-  it("街の絵の枠は 5:3 で、幅いっぱい", () => {
-    expect(wrap).toMatch(/aspect-ratio:\s*5\s*\/\s*3/);
+  it("枠の形を 5:3 に固定せず、残りの高さまで伸ばす", () => {
+    expect(wrap).not.toMatch(/aspect-ratio/);
     expect(wrap).toMatch(/width:\s*100%/);
+    expect(wrap).toMatch(/flex:\s*1/);
+    expect(stage).toMatch(/width:\s*100%/);
+    expect(stage).toMatch(/flex:\s*1/);
   });
 
-  it("枠の最小の高さは 0：先に大きく作られた絵に引っ張られて、5:3 より高くならない", () => {
+  it("枠の最小の高さは 0：先に大きく作られた絵に引っ張られて、画面からはみ出さない", () => {
     expect(wrap).toMatch(/min-height:\s*0(?![.\d])/);
+    expect(stage).toMatch(/min-height:\s*0(?![.\d])/);
+  });
+
+  it("出来事の文が長くても、帯の高さは決まった分まで（街の絵の大きさが変わらない）", () => {
+    expect(decls(top, ".slot-result")).toMatch(/max-height/);
   });
 });

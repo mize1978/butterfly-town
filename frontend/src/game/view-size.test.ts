@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOWN } from "../test/town";
 import { follow, VIEW_SIZE, viewTarget } from "../core/camera";
-import { PHONE_MIN_VIEW, phoneViewSize, residentTagY, tagBelowHud } from "./view-size";
+import { desktopViewSize, PHONE_MIN_VIEW, phoneViewSize, residentTagY, tagBelowHud } from "./view-size";
 import { Session } from "./session";
 
 const ratio = (w: number, h: number) => w / h;
@@ -24,6 +24,28 @@ describe("スマホで映す範囲", () => {
     const v = phoneViewSize(1000, 120, TOWN);
     expect(v.w).toBeLessThanOrEqual(TOWN.size.width);
     expect(ratio(v.w, v.h)).toBeCloseTo(ratio(1000, 120), 1);
+  });
+});
+
+describe("PC で映す範囲（枠と同じ形。絵は引き伸ばさない）", () => {
+  it("横長の枠では、高さは今までと同じ 825 のまま、左右に見える範囲を広げる", () => {
+    for (const [w, h] of [[1888, 880], [1256, 500], [2528, 1200]]) {
+      const v = desktopViewSize(w, h, TOWN);
+      expect(v.h, `${w}x${h}`).toBe(VIEW_SIZE.h);
+      expect(v.w).toBeGreaterThan(VIEW_SIZE.w);
+      expect(ratio(v.w, v.h)).toBeCloseTo(ratio(w, h), 2);
+    }
+  });
+
+  it("縦長の枠（タブレットの縦など）では、幅は 1375 のまま、上下に見える範囲を広げる", () => {
+    const v = desktopViewSize(736, 780, TOWN);
+    expect(v.w).toBe(VIEW_SIZE.w);
+    expect(ratio(v.w, v.h)).toBeCloseTo(ratio(736, 780), 2);
+  });
+
+  it("とても横長でも街に収まり、大きさが測れないときは 1375×825", () => {
+    expect(desktopViewSize(4000, 600, TOWN).w).toBeLessThanOrEqual(TOWN.size.width);
+    expect(desktopViewSize(0, 0, TOWN)).toEqual(VIEW_SIZE);
   });
 });
 
