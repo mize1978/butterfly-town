@@ -15,7 +15,10 @@ function walk(from: Point, to: Point, how: "click" | "hold") {
   const path: Point[] = [s.pos];
   if (how === "click") s.goTo(to);
   for (let i = 0; i < 60 * 40; i++) {
-    if (how === "hold") s.press(to);
+    if (how === "hold") { // 指は画面の中にあるので、人物から 600 より先は押せない
+      const d = gap(s.pos, to), k = Math.min(1, 600 / Math.max(d, 1));
+      s.press({ x: s.pos.x + (to.x - s.pos.x) * k, y: s.pos.y + (to.y - s.pos.y) * k });
+    }
     s.step(1 / 60);
     path.push(s.pos);
     if (how === "click" ? !s.target : s.stillFor > 0.5) break;

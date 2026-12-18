@@ -2,12 +2,16 @@
 import { restDistance } from "./appearance";
 import { classify, type Dir } from "./direction";
 import { WALK, type Tuning } from "./motion";
-import { findRoute, routeLength } from "./route";
-import { allowed, DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, WALK_RADIUS, type Point, type Town } from "./world";
+import { clear, findRoute, routeLength } from "./route";
+import { allowed, allowedInFront, DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, WALK_RADIUS, type Point, type Town } from "./world";
 
 const ARRIVE = 0.5; // goTo の目的地に着いたとみなす、止まる線からのゆとり
 const STALL = 0.5; // goTo で、目的地へ近づけないまま動き続けてよい秒数
 const DETOUR = 2; // 立てない所をクリックしたとき、近くの立てる地点までの道がまっすぐの距離のこの倍より長ければ、回り込まない
+const IN_FRONT = 1.25; // 立てない所を押したとき、正面（真下）への道が、いちばん近い地点への道のこの倍までなら、正面を行き先にする
+const REPLAN = 0.3; // 長押しの間、道を考え直す間隔（秒）。指の下の地点はカメラにつれて動き続ける
+const HOLD_REACH = 1000; // 長押しで道を探す、行き先までの距離の上限（画面に映る範囲より少し広い）
+const HOLD_DETOUR = 1.4; // 長押しで、まっすぐの距離のこの倍+60 より長い回り道はしない（押した方へ進むだけにする）
 
 export class Sim {
   pos: Point;
@@ -15,6 +19,7 @@ export class Sim {
   target: Point | null = null; // マウスを押している間（または goTo で目的地へ向かう間）だけ値を持つ
   private corners: Point[] = []; // goTo で、目的地までに曲がる地点（近い順）。まっすぐ行けるときは空
   private going = false; // goTo の目的地へ向かっている（着いたら・進めなくなったら止まる）
+  private replanIn = 0; // 長押しで、次に道を考え直すまでの秒数
   private closest = Infinity; // goTo で、これまでで最も目的地に近づいた距離
   private stalled = 0; // goTo で、目的地へ近づけていない秒数（縁に沿って行き来しているだけなら止める）
   moving = false;
@@ -30,13 +35,36 @@ export class Sim {
     this.pos = { ...town.spawn };
   }
 
-  press(p: Point) { this.target = p; this.going = false; this.corners = []; }
+  // 長押し：指の下の地点へ向かう（毎フレーム呼ばれる）
+  press(p: Point) {
+    if (!this.target || this.going) { this.corners = []; this.replanIn = 0; }
+    this.target = p; this.going = false;
+  }
+  // 長押しで、まっすぐ行けないときだけ、すぐ脇を通る道（屋台の正面の石畳など）を探す。大きな回り道はせず、押した方へ進む
+  private plan(p: Point) {
+    this.corners = [];
+    if (Math.hypot(p.x - this.pos.x, p.y - this.pos.y) > HOLD_REACH) return;
+    const stand = allowed(this.town, p.x, p.y);
+    if (stand && clear(this.town, this.pos, p)) return;
+    const front = stand ? null : allowedInFront(this.town, p);
+    if (front && clear(this.town, this.pos, front)) { this.corners = [front]; return; } // 正面へまっすぐ行ける（道を探すまでもない）
+    const reach = (to: Point) => HOLD_DETOUR * Math.hypot(to.x - this.pos.x, to.y - this.pos.y) + 60;
+    const { to, route } = this.landing(p, reach);
+    if (route && routeLength(this.pos, route) <= reach(to)) this.corners = route;
+  }
+  // 押した地点に立てなければ、その近くの歩ける地点を行き先にする。屋台の商品のように、正面（真下）の地点への道も同じくらいなら、正面にする
+  private landing(p: Point, reach = (_: Point) => Infinity): { to: Point; route: Point[] | null } {
+    const near = nearestAllowed(this.town, p) ?? p, route = findRoute(this.town, this.pos, near, reach(near));
+    const front = allowed(this.town, p.x, p.y) ? null : allowedInFront(this.town, p), toFront = front && findRoute(this.town, this.pos, front, reach(front));
+    if (front && toFront && (!route || routeLength(this.pos, toFront) <= IN_FRONT * routeLength(this.pos, route))) return { to: front, route: toFront };
+    return { to: near, route };
+  }
   // 目的地を決めて歩く（離しても止まらない）。着く・壁で進めなくなる・別の入力で終わる。
   // 間に屋台・水路・建物があれば、通れる道を探して回る（route.ts）。
   // 歩ける範囲の外を選んだときは、その近くの歩ける地点を目的地にする（近くに無ければ、選んだ地点の方へ壁まで進む）。
   // その地点が水路の向こう岸など、大きく回り込む先なら、回り込まずに選んだ方へ進む
   goTo(p: Point) {
-    const to = nearestAllowed(this.town, p) ?? p, route = findRoute(this.town, this.pos, to);
+    const { to, route } = this.landing(p);
     const far = !!route && !allowed(this.town, p.x, p.y) && routeLength(this.pos, route) > DETOUR * Math.hypot(to.x - this.pos.x, to.y - this.pos.y) + 100;
     this.target = to;
     this.corners = route && !far ? route.slice(0, -1) : [];
@@ -62,6 +90,7 @@ export class Sim {
     let want = 0, room = Infinity;
     let corner: Point | undefined;
     if (this.target) {
+      if (!this.going && (this.replanIn -= dt) <= 0) { this.plan(this.target); this.replanIn = REPLAN; }
       while (this.corners.length && Math.hypot(this.corners[0].x - this.pos.x, this.corners[0].y - this.pos.y) < 1) { this.corners.shift(); this.closest = Infinity; this.stalled = 0; }
       corner = this.corners[0];
       const aim = corner ?? this.target;

@@ -23,7 +23,7 @@ function gridOf(town: Town): Grid {
 }
 
 // a から b までまっすぐ歩けるか（歩くときと同じ 2 px ごとの判定）
-function clear(town: Town, a: Point, b: Point): boolean {
+export function clear(town: Town, a: Point, b: Point): boolean {
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   return d < 0.01 || !moveAlong(town, a, (b.x - a.x) / d, (b.y - a.y) / d, d).blocked;
 }
@@ -44,7 +44,8 @@ function clearOnGrid({ right, down }: Grid, [ai, aj]: Cell, [bi, bj]: Cell): boo
 export const routeLength = (from: Point, route: readonly Point[]) =>
   route.reduce((s, q, i) => { const p = i ? route[i - 1] : from; return s + Math.hypot(q.x - p.x, q.y - p.y); }, 0);
 
-export function findRoute(town: Town, from: Point, to: Point): Point[] | null {
+// max：これより長い道は探さない（長押しの間は何度も探すので、使わない遠回りを調べない）。格子の道は、なめらかにした後より最大で1割ほど長い
+export function findRoute(town: Town, from: Point, to: Point, max = Infinity): Point[] | null {
   if (!allowed(town, to.x, to.y)) return null;
   if (clear(town, from, to)) return [{ ...to }];
   const g = gridOf(town), { w, h, open, right, down } = g;
@@ -79,8 +80,10 @@ export function findRoute(town: Town, from: Point, to: Point): Point[] | null {
   };
   const visit = (c: number, g: number, p: number) => {
     if (g >= cost[c]) return;
+    const f = g + Math.hypot((c % w) - gx, Math.floor(c / w) - gy);
+    if (f * G > max * 1.1) return;
     cost[c] = g; prev[c] = p;
-    push(c, g + Math.hypot((c % w) - gx, Math.floor(c / w) - gy));
+    push(c, f);
   };
   for (const c of starts) visit(c, Math.hypot((c % w) - from.x / G, Math.floor(c / w) - from.y / G), -1);
   let end = -1;
