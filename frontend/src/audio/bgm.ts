@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 export const BGM_SRC = "/audio/town-bgm.mp3";
-export const BGM_CREDIT = "曲：紫月夜のオルゴール（Mureka で作成した AI 音楽）";
+export const BGM_CREDIT = "曲：空想の扉にて（Mureka で作成した AI 音楽）";
 
 type Player = { loop: boolean; play(): Promise<void>; pause(): void };
 
