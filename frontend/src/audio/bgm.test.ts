@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { TitleScreen } from "../ui/TitleScreen";
+import { TitleShell } from "../ui/TitleShell";
 import { TownMenu } from "../ui/TownMenu";
 import { Bgm, BGM_CREDIT, BGM_SRC } from "./bgm";
 
@@ -89,7 +89,7 @@ describe("BGM", () => {
 
 describe("音のボタン", () => {
   it("トップと街のメニューに「音：オフ」で出る", () => {
-    const title = renderToStaticMarkup(createElement(TitleScreen, { onGuest: nop, onHowTo: nop, onLastResult: nop }));
+    const title = renderToStaticMarkup(createElement(TitleShell));
     const menu = renderToStaticMarkup(createElement(TownMenu, { onClose: nop, onExitToTitle: nop }));
     for (const html of [title, menu]) expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>音：オフ<\/button>/);
   });
