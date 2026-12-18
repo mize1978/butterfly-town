@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchTown } from "../api/town";
-import { Frame } from "./Frame";
 import { SAVE_NOTICE } from "./save-notice";
+import { useStartAtTop, WideCard } from "./WideCard";
 
 // S25 遊び方。内容は Figma の S25 のうち確定している部分と、いま実際にできる操作だけ
 // 住民の行動判断（#30）と会話の返事（#32）の方式。true＝実LLM・false＝決まった応答・undefined＝まだ分からない（どちらとも書かない）
@@ -35,6 +35,7 @@ export function HowToBody({ aiDecisions, aiConversation }: { aiDecisions?: boole
 }
 
 export function HowToScreen({ onStart, onBack, starting = false }: { onStart: () => void; onBack: () => void; starting?: boolean }) {
+  useStartAtTop();
   // 街に入る前でも方式を書けるよう、地図（小さい）を読んで ai を見る。読めなければ方式は書かない
   const [ai, setAi] = useState<{ decisions?: boolean; conversation?: boolean }>({});
   useEffect(() => {
@@ -43,15 +44,14 @@ export function HowToScreen({ onStart, onBack, starting = false }: { onStart: ()
     return () => ac.abort();
   }, []);
   return (
-    <Frame label="遊び方">
-      <main className="page">
-        <h1 className="lead">小さな一手で、街に変化を</h1>
-        <HowToBody aiDecisions={ai.decisions} aiConversation={ai.conversation} />
+    <WideCard label="遊び方" footer={
         <div className="actions">
           <button type="button" className="btn primary" onClick={onStart} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "ゲストで始める →"}</button>
           <button type="button" className="btn" onClick={onBack}>トップへ戻る</button>
         </div>
-      </main>
-    </Frame>
+    }>
+      <h1 className="lead">小さな一手で、街に変化を</h1>
+      <HowToBody aiDecisions={ai.decisions} aiConversation={ai.conversation} />
+    </WideCard>
   );
 }

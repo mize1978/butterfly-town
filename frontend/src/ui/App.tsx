@@ -11,7 +11,6 @@ import { AccountCheck } from "./account-check";
 import { AuthScreen } from "./AuthScreen";
 import { noticeList, setNotice as withNotice, type Notices, type NoticeSource } from "./notices";
 import { DressScreen } from "./DressScreen";
-import { Frame } from "./Frame";
 import { HowToScreen } from "./HowToScreen";
 import { LegalScreen, PRIVACY, TERMS } from "./LegalScreen";
 import { TitleScreen } from "./TitleScreen";
@@ -133,21 +132,21 @@ export function App() {
 
   switch (screen) {
     case "checking":
-      return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
-    // トップ・登録・ログインは同じ TitleShell で包み、街の背景・川・音を途切れさせずにカードだけ替える
+      return <TitleShell><main className="title-card"><p className="title-brand">Butterfly Town</p><p className="status" role="status">街を確かめています…</p></main></TitleShell>;
+    // 街のほかの画面は全部、同じ TitleShell で包み、街の背景・川・音を途切れさせずにカードだけ替える
     case "title": return <TitleShell><TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
       user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} /></TitleShell>;
     case "register":
     case "login":
       return <TitleShell><AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} /></TitleShell>;
-    case "terms": return <LegalScreen doc={TERMS} onBack={() => setScreen("title")} />;
-    case "privacy": return <LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} />;
-    case "howto": return <HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} />;
-    case "dress": return <DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} />;
+    case "terms": return <TitleShell><LegalScreen doc={TERMS} onBack={() => setScreen("title")} /></TitleShell>;
+    case "privacy": return <TitleShell><LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} /></TitleShell>;
+    case "howto": return <TitleShell><HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} /></TitleShell>;
+    case "dress": return <TitleShell><DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} /></TitleShell>;
     case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
     // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
     // トップから開いたとき（#73）、同じブラウザに進行中の街があれば「続きから遊ぶ」で、その街へ戻す（新しい街は作らない）
-    case "result": return <ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
-      ongoing={playthrough?.status === "in_progress"} onContinue={resume} />;
+    case "result": return <TitleShell><ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
+      ongoing={playthrough?.status === "in_progress"} onContinue={resume} /></TitleShell>;
   }
 }
