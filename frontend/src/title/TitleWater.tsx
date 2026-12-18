@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { RiverWater } from "./RiverWater";
 import type { WaterQuality } from "./river";
 
-const ART = "/art/town.png";
+const ART = "/art/town.webp";
 
 // スマホ・狭い画面・タッチ操作では軽い設定にする
 function quality(): WaterQuality {
