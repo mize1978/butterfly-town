@@ -15,6 +15,7 @@ import { Frame } from "./Frame";
 import { HowToScreen } from "./HowToScreen";
 import { LegalScreen, PRIVACY, TERMS } from "./LegalScreen";
 import { TitleScreen } from "./TitleScreen";
+import { TitleShell } from "./TitleShell";
 import { ResultScreen } from "./ResultScreen";
 import { TownScreen } from "./TownScreen";
 
@@ -133,11 +134,12 @@ export function App() {
   switch (screen) {
     case "checking":
       return <Frame label="読み込み中"><main className="page"><p className="status" role="status">街を確かめています…</p></main></Frame>;
-    case "title": return <TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
-      user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} />;
+    // トップ・登録・ログインは同じ TitleShell で包み、街の背景・川・音を途切れさせずにカードだけ替える
+    case "title": return <TitleShell><TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
+      user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} /></TitleShell>;
     case "register":
     case "login":
-      return <AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} />;
+      return <TitleShell><AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} /></TitleShell>;
     case "terms": return <LegalScreen doc={TERMS} onBack={() => setScreen("title")} />;
     case "privacy": return <LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} />;
     case "howto": return <HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} />;
