@@ -1,6 +1,6 @@
-// 完成素材（17ファイル。固定NPCの3枚を足した・#107）はリポジトリに入れ、本番のイメージは完成素材のまま作る（2026-12-10 みぜ承認）。
+// 完成素材（18ファイル。固定NPCの3枚を足した・#107）はリポジトリに入れ、本番のイメージは完成素材のまま作る（2026-12-10 みぜ承認）。
 // 以前は public/art が .gitignore 済みで、GitHub から作る Render のビルドでは仮素材に置き換わっていた。
-// ここでは、17ファイルがリポジトリ（チェックアウトした場所）にあって SHA-256 が一覧と一致すること、
+// ここでは、18ファイルがリポジトリ（チェックアウトした場所）にあって SHA-256 が一覧と一致すること、
 // Dockerfile が仮素材で埋めずに一致の確認（art:verify）を通してからビルドすることを確かめる。
 import { describe, expect, it } from "vitest";
 
@@ -14,8 +14,8 @@ const dockerfile = fs.readFileSync(new URL("../../Dockerfile", import.meta.url),
 const gitignore = fs.readFileSync(new URL("../.gitignore", import.meta.url), "utf8");
 
 describe("完成素材をリポジトリから使う", () => {
-  it("一覧は17ファイル（街の PNG と WebP・歩行シート4枚・待機5枚・住民3人・固定NPC3人）", () => {
-    expect(Object.keys(manifest)).toHaveLength(17);
+  it("一覧は18ファイル（街の PNG と WebP・上の端の続き・歩行シート4枚・待機5枚・住民3人・固定NPC3人）", () => {
+    expect(Object.keys(manifest)).toHaveLength(18);
   });
   it.each(Object.entries(manifest))("%s がリポジトリにあり、SHA-256 が一致する", (name, { sha256 }) => {
     const p = new URL(`../public/art/${name}`, import.meta.url);
