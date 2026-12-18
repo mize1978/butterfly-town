@@ -25,6 +25,7 @@ const BENCH_NEW = new URLSearchParams(window.location.search).get("bench") === "
 import { ConversationView, type Topic } from "./ConversationView";
 import { SAMPLE_RESIDENT } from "../game/sample-resident";
 import { Frame } from "./Frame";
+import { SoundButton } from "./SoundButton";
 import { GameView } from "./GameView";
 import { TownMap } from "./TownMap";
 import { nextStop, stopHint } from "../game/landmarks";
@@ -266,6 +267,7 @@ export function TownScreen({ playthrough, onPlaythroughChange, onExitToTitle, on
   // 時間帯の操作（時間帯を進める・介入・結果）。PC は街の情報の下に、スマホは街の絵の上の帯に置く
   const slotBar = session && playthrough ? (
     <div className="slot-bar">
+      <SoundButton className="btn small" />
       {finished ? (
         // 15の時間帯が終わったら（#34）：時間帯を進める・介入はもうできないので、その場所に「結果を見る」を出す
         <button type="button" className="btn primary slot-button result-button" aria-describedby="slot-result" onClick={onShowResult}>
