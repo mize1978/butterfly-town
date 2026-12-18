@@ -46,6 +46,10 @@ export function ConversationView({ title, speaker, badge, lines: given, action, 
     setLoaded(null);
     void load().then((l) => { if (alive.current) setLoaded(l); });
   };
+  // パネルの外を押したら閉じる。外で押し始めたときだけ（会話は住民を押した瞬間に開くので、その指を離した click では閉じない）。
+  // AI の返事を待つ間は閉じない：うっかり外を押して、1時間帯に1回の返事を見ないまま終わらせないため（「閉じる」と Esc は使える）
+  const waiting = !!chosen?.load && loaded === null;
+  const pressedOutside = useRef(false);
   const line = lines[at];
   const last = at >= lines.length - 1;
 
@@ -55,6 +59,10 @@ export function ConversationView({ title, speaker, badge, lines: given, action, 
   }, [choosing, last, action]);
 
   return (
+    <>
+    {/* パネルの外を覆う透明な板。押した操作はここで受け取り、街の絵には届かない（歩かない）。mousedown を止めて、フォーカスはパネルに残す */}
+    <div className="talk-outside" aria-hidden="true" onPointerDown={() => { pressedOutside.current = true; }} onMouseDown={(e) => e.preventDefault()}
+      onClick={() => { const own = pressedOutside.current; pressedOutside.current = false; if (own && !waiting) onClose(); }} />
     <div className="talk-window" role="dialog" aria-modal="true" aria-labelledby="talk-title" aria-describedby="talk-about"
       ref={root} onKeyDown={dialogKeys(root, onClose)}>
       <div className="talk-head">
@@ -79,5 +87,6 @@ export function ConversationView({ title, speaker, badge, lines: given, action, 
         </div>
       </div>
     </div>
+    </>
   );
 }
