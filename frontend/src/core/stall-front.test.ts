@@ -8,7 +8,7 @@ import { allowed, type Point } from "./world";
 
 const RIGHT: Point[] = [{ x: 2200, y: 1900 }, { x: 2240, y: 1960 }, { x: 2160, y: 1980 }, { x: 2130, y: 2040 }]; // 屋台の右側
 const LEFT: Point[] = [{ x: 900, y: 2040 }, { x: 850, y: 2010 }, { x: 620, y: 2005 }]; // 正面の左端
-const FRONT = 1990; // 屋台の台・鉢の足元より手前
+const FRONT = 1985; // 屋台の台・鉢の足元より手前
 
 function walk(from: Point, to: Point, how: "click" | "hold") {
   const s = new Sim({ ...TOWN, spawn: from });
