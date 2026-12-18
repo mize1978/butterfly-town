@@ -189,6 +189,7 @@ button.badge.errand-badge:disabled { cursor: default; }
 .suspend-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* S06 住民との会話（試作）：街の上に重ねる画面下の会話ウィンドウ。街は暗くせず、主人公と話し相手が見えたままにする */
+.talk-outside { position: absolute; inset: 0; z-index: 9; touch-action: manipulation; -webkit-tap-highlight-color: transparent; } /* 外を押すと閉じる（見た目は変えない） */
 .talk-window { position: absolute; z-index: 10; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(760px, calc(100% - 24px));
   background: rgba(251, 247, 236, .97); border: 3px solid var(--forest); border-radius: 14px; box-shadow: 0 10px 28px rgba(20, 40, 35, .28);
   padding: 12px 18px; display: flex; flex-direction: column; gap: 6px; }
