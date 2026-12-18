@@ -97,6 +97,15 @@ export function nearestAllowed(town: Town, p: Point, max = 200, r = WALK_RADIUS)
   return null;
 }
 
+// p の真下（手前）で、最初に立てる地点（max 以内）。無ければ null。屋台の商品などを押したとき、その正面を行き先にするため
+export function allowedInFront(town: Town, p: Point, max = 200): Point | null {
+  for (let d = 2; d <= max; d += 2) if (allowed(town, p.x, p.y + d)) {
+    const y = p.y + d + 4; // 縁ぎりぎりだと、縁に沿ってまっすぐ歩けないので、少し離す
+    return { x: p.x, y: allowed(town, p.x, y) ? y : p.y + d };
+  }
+  return null;
+}
+
 export type Step = Point & { moved: number; blocked: boolean };
 
 // 単位方向（ux, uy）へ dist だけ進む。2座標ずつ判定し、通れない手前で止まる（高速でも境界を飛び越えない）
