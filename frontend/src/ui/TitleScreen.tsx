@@ -1,11 +1,13 @@
 // S01 トップのカード。タイトルと「ゲストで遊ぶ」を中央にまとめる。背景の街の絵・川・右下のボタンは TitleShell。
 // 登録・ログイン（#16）はここから。ログイン中は、メールアドレスとログアウトを出す。
-// アカウントに保存した街を開く「つづきから」はまだ無いので、押せないボタンは出さない（#40・#41 で作るときに出す）。ゲストの進行中の街へは「ゲストで遊ぶ」から戻る（ログインしていても、街はゲストの街のまま）
+// アカウントに保存した街を開く「つづきから」はまだ無いので、押せないボタンは出さない（#40・#41 で作るときに出す）。ゲストの進行中の街があれば、最初のボタンを「続きから遊ぶ」にする（ログインしていても、街はゲストの街のまま）
 import type { User } from "../api/auth";
+import { dayTime } from "../game/time-slot";
 import { CONTACT_URL } from "./LegalScreen";
 import { SAVE_NOTICE } from "./save-notice";
 
-export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
+export function TitleScreen({ ongoing = null, onGuest, onHowTo, onLastResult, onTerms, onPrivacy, starting = false, notices = [], user = null, onRegister, onLogin, onLogout, leaving = false }: {
+  ongoing?: { timeIndex: number } | null; // 同じブラウザの進行中の街
   onGuest: () => void; onHowTo: () => void; onLastResult: () => void;
   onTerms?: () => void; onPrivacy?: () => void; // 利用規約・プライバシーポリシー
   user?: User | null; // ログイン中のユーザー
@@ -20,7 +22,8 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy
       <h1 className="title-lead">小さな一手が、<wbr />街の未来を変える。</h1>
       <p className="title-sub">記憶と意思を持つ住民たちと、5日間の街祭りへ。</p>
       {notices.map((n) => <p key={n} className="status error" role="alert">{n}</p>)}
-      <button type="button" className="btn primary start" onClick={onGuest} disabled={starting} autoFocus>{starting ? "街を準備しています…" : "ゲストで遊ぶ →"}</button>
+      <button type="button" className="btn primary start" onClick={onGuest} disabled={starting} autoFocus>{starting ? "街を準備しています…" : ongoing ? "続きから遊ぶ →" : "ゲストで遊ぶ →"}</button>
+      {ongoing && <p className="title-ongoing">{dayTime(ongoing.timeIndex)}から</p>}
       <button type="button" className="btn ghost" onClick={onHowTo}>遊び方</button>
       <button type="button" className="btn ghost" onClick={onLastResult}>前回の祭りの結果</button>
       <div className="title-account">
@@ -35,7 +38,7 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy
             <button type="button" className="btn small" onClick={onLogin}>ログイン</button>
           </div>
         )}
-        <p className="locked-note">{SAVE_NOTICE}進行中の街へは「ゲストで遊ぶ」から戻れます。</p>
+        <p className="locked-note">{SAVE_NOTICE}進行中の街へは「続きから遊ぶ」から戻れます。</p>
       </div>
       <nav className="title-legal" aria-label="規約とお問い合わせ">
         <button type="button" className="link" onClick={onTerms}>利用規約</button>

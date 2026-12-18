@@ -48,6 +48,7 @@ p { margin: 0; }
 .title-lead { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .title-sub { color: var(--muted); font-size: 15px; margin-bottom: 6px; word-break: keep-all; overflow-wrap: anywhere; }
 .btn.start { font-size: 18px; font-weight: 700; min-height: 54px; }
+.title-ongoing { margin: -6px 0 2px; font-size: 14px; color: var(--muted); }
 .btn.ghost { background: transparent; }
 .btn.small { font-size: 14px; min-height: 36px; padding: 6px 10px; }
 .locked-block { display: grid; gap: 6px; }

@@ -1,7 +1,7 @@
 // 画面の切り替え。Figma「02_提出用・詳細画面と遷移」の S01 トップ → S04 着せ替え → S05 街・徒歩 と、S01 → S25 遊び方 の導線。
 // 街（playthrough）は Rails が Cookie でゲストを見分けて持つ（#7）。
-//   開いたとき（再読み込みを含む）：GET で進行中の街を確かめ、あればその状態で街へ戻す。無ければトップ
-//   「ゲストで遊ぶ」：POST で街を始める（同じブラウザに進行中の街があれば、作り直さずに続きが返る）
+//   開いたとき（再読み込みを含む）：GET で進行中の街を確かめ、必ずトップを出す。進行中の街があれば、最初のボタンが「続きから遊ぶ」になる
+//   「ゲストで遊ぶ」：POST で街を始める（同じブラウザに進行中の街があれば、作り直さずに続きが返るので、そのまま街へ戻る）
 // 登録（S02）・ログイン（S03）・ログアウトは #16。ログインはゲストの街とは別の Cookie で、街の保存・引継ぎ（#40・#41）はまだ無い。
 // 保存（S14・S15）はまだ作っていないので、押せないボタンと理由だけを示す
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -65,15 +65,14 @@ export function App() {
     }
   }, []);
 
-  // 開いたとき：進行中の街があれば、その状態で街へ戻す
+  // 開いたとき：進行中の街があるかを確かめてから、トップを出す（街へは自動で移らない）
   useEffect(() => {
     let alive = true;
     fetchPlaythrough()
       .then((state) => {
         if (!alive) return;
         setPlaythrough(state);
-        if (state) setIntro("resume");
-        setScreen(state ? "town" : "title");
+        setScreen("title");
       })
       .catch((e: Error) => {
         if (!alive) return;
@@ -90,7 +89,7 @@ export function App() {
       const { state, created } = await startPlaythrough();
       setPlaythrough(state);
       setIntro(created ? "new" : "resume");
-      setScreen("dress");
+      setScreen(created ? "dress" : "town"); // 続きからは、着せ替えを挟まずに街へ
     } catch (e) {
       setNotice("town", `${(e as Error).message}。通信を確かめて、もう一度お試しください。`);
       setScreen("title");
@@ -135,23 +134,25 @@ export function App() {
     }
   }, []);
 
+  const ongoing = playthrough?.status === "in_progress" ? playthrough : null;
+
   switch (screen) {
     case "checking":
       return <TitleShell><main className="title-card"><p className="title-brand">Butterfly Town</p><p className="status" role="status">街を確かめています…</p></main></TitleShell>;
     // 街のほかの画面は全部、同じ TitleShell で包み、街の背景・川・音を途切れさせずにカードだけ替える
-    case "title": return <TitleShell><TitleScreen onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
+    case "title": return <TitleShell><TitleScreen ongoing={ongoing} onGuest={start} onHowTo={() => setScreen("howto")} onLastResult={() => { setRetryError(null); setScreen("result"); }} onTerms={() => setScreen("terms")} onPrivacy={() => setScreen("privacy")} starting={starting} notices={noticeList(notices)}
       user={user} onRegister={() => setScreen("register")} onLogin={() => setScreen("login")} onLogout={signOut} leaving={leaving} /></TitleShell>;
     case "register":
     case "login":
       return <TitleShell><AuthScreen key={screen} mode={screen} onDone={signedIn} onSwitch={setScreen} onBack={() => setScreen("title")} /></TitleShell>;
     case "terms": return <TitleShell><LegalScreen doc={TERMS} onBack={() => setScreen("title")} /></TitleShell>;
     case "privacy": return <TitleShell><LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} /></TitleShell>;
-    case "howto": return <TitleShell><HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} /></TitleShell>;
+    case "howto": return <TitleShell><HowToScreen ongoing={!!ongoing} onStart={start} onBack={() => setScreen("title")} starting={starting} /></TitleShell>;
     case "dress": return <TitleShell><DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} /></TitleShell>;
     case "town": return <TownScreen intro={intro} onIntroDone={introDone} playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
     // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
     // トップから開いたとき（#73）、同じブラウザに進行中の街があれば「続きから遊ぶ」で、その街へ戻す（新しい街は作らない）
     case "result": return <TitleShell><ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
-      ongoing={playthrough?.status === "in_progress"} onContinue={resume} /></TitleShell>;
+      ongoing={!!ongoing} onContinue={resume} /></TitleShell>;
   }
 }
