@@ -15,7 +15,7 @@ describe("時間帯を進めた後：誰の行動で、準備がいくつ進ん�
   it("誘い・相談・承諾だけでは増えないので、増えたとは書かない", () => {
     const n = festivalNote([ev("invited", "a", "c"), ev("accepted", "c", "a"), ev("consulted", "c", "a")]);
     expect(n.gained).toBe(0);
-    expect(n.text).toContain("変わりませんでした");
+    expect(n.text).toContain("変わらず");
     expect(n.text).not.toContain("+");
   });
   it("最初の案内は、増える条件と介入の役割を書き、プレイヤーが直接増やせるとは書かない", () => {
