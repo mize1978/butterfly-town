@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCurrentUser, logout, type User } from "../api/auth";
 import { fetchPlaythrough, startPlaythrough, type PlaythroughState } from "../api/playthrough";
+import type { Intro } from "../game/prologue";
 import { AccountCheck } from "./account-check";
 import { AuthScreen } from "./AuthScreen";
 import { noticeList, setNotice as withNotice, type Notices, type NoticeSource } from "./notices";
@@ -23,6 +24,8 @@ export type Screen = "checking" | "title" | "howto" | "dress" | "town" | "result
 export function App() {
   const [screen, setScreen] = useState<Screen>("checking");
   const [playthrough, setPlaythrough] = useState<PlaythroughState | null>(null);
+  const [intro, setIntro] = useState<Intro>(null); // 街へ入るときの見せ方：新しい街はプロローグ、続きからは現在の日時
+  const introDone = useCallback(() => setIntro(null), []);
   const [notices, setNotices] = useState<Notices>({}); // トップに出す、通信の失敗などの案内（街の確認・ログインの確認ごと）
   const setNotice = useCallback((source: NoticeSource, text: string | null) => setNotices((n) => withNotice(n, source, text)), []);
   const [starting, setStarting] = useState(false);
@@ -69,6 +72,7 @@ export function App() {
       .then((state) => {
         if (!alive) return;
         setPlaythrough(state);
+        if (state) setIntro("resume");
         setScreen(state ? "town" : "title");
       })
       .catch((e: Error) => {
@@ -83,8 +87,9 @@ export function App() {
     setStarting(true);
     setNotice("town", null);
     try {
-      const { state } = await startPlaythrough();
+      const { state, created } = await startPlaythrough();
       setPlaythrough(state);
+      setIntro(created ? "new" : "resume");
       setScreen("dress");
     } catch (e) {
       setNotice("town", `${(e as Error).message}。通信を確かめて、もう一度お試しください。`);
@@ -105,7 +110,7 @@ export function App() {
       // 画面が知らない進行中の街があった（別のタブで始めた・開いたときの確認に失敗した）：Rails は作らずにその街を返す。
       // 「もう一度遊ぶ」の表示と違うので黙って進まず、結果画面のまま知らせる（ボタンは「続きから遊ぶ」に変わる・#73）
       if (!created && state.status === "in_progress") setRetryError("進行中の街がありました。「続きから遊ぶ」で、その街へ戻れます。");
-      else setScreen("dress");
+      else { setIntro(created ? "new" : "resume"); setScreen("dress"); }
     } catch (e) {
       setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
     } finally {
@@ -121,7 +126,7 @@ export function App() {
     try {
       const state = await fetchPlaythrough();
       setPlaythrough(state);
-      if (state?.status === "in_progress") setScreen("town");
+      if (state?.status === "in_progress") { setIntro("resume"); setScreen("town"); }
       else setRetryError("進行中の街はもうありません。");
     } catch (e) {
       setRetryError(`${(e as Error).message}。通信を確かめて、もう一度押してください。`);
@@ -143,7 +148,7 @@ export function App() {
     case "privacy": return <TitleShell><LegalScreen doc={PRIVACY} onBack={() => setScreen("title")} /></TitleShell>;
     case "howto": return <TitleShell><HowToScreen onStart={start} onBack={() => setScreen("title")} starting={starting} /></TitleShell>;
     case "dress": return <TitleShell><DressScreen onEnter={() => setScreen("town")} onBack={() => setScreen("title")} /></TitleShell>;
-    case "town": return <TownScreen playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
+    case "town": return <TownScreen intro={intro} onIntroDone={introDone} playthrough={playthrough} onPlaythroughChange={setPlaythrough} onExitToTitle={() => setScreen("title")} onShowResult={() => setScreen("result")} />;
     // 祭りの結果（#34）。「もう一度遊ぶ」は「ゲストで遊ぶ」と同じ API：終わった街は進行中ではないので、Rails が初期状態の新しい街を作る
     // トップから開いたとき（#73）、同じブラウザに進行中の街があれば「続きから遊ぶ」で、その街へ戻す（新しい街は作らない）
     case "result": return <TitleShell><ResultScreen onRetry={retry} retryError={retryError} onTitle={() => { setRetryError(null); setScreen("title"); }} starting={starting}
