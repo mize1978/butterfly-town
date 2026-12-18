@@ -35,6 +35,8 @@ import { FIRST_HINT, RESUME_NOTE_MS, resumeLine, type Intro } from "../game/prol
 import { PHONE_QUERY } from "../game/view-size";
 import { InterventionPanel } from "./InterventionPanel";
 import { slotAdvanceBlocked } from "../game/intervention";
+import { actionLabel } from "../game/action-label";
+import { FESTIVAL_GUIDE, festivalNote } from "../game/festival-note";
 import { afterClose, aheadNote, budgetStop, describeEvent, nextStepLabel, outcomeNote, slotLabel, SlotAdvancer, statusLabel, type BudgetStop } from "../game/time-slot";
 
 // 時間帯を進めた結果の表示。error：通信・HTTP の失敗（同じ時間帯をもう一度送れる）。note：409 の案内。last：直前に確定した時間帯の出来事
@@ -173,11 +175,11 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
   const nameOf = (id: SpotId) => { const p = partOfSpot(id); return p ? PARTS[p].name : id === "shop" ? SHOP.name : id === "bench" ? BENCH.name : isResidentSpot(id) ? session?.residentOf(id)?.name ?? "" : isNpcSpot(id) ? talkingNpc(id)?.name ?? "" : ""; };
   // 部品は「調べる」、作業台は「使う」、住民とスクーター修理は「話す」
   const kind = (id: SpotId | null) => (!id ? "talk" : partOfSpot(id) ? "look" : id === "bench" ? "use" : "talk");
-  const VERB = { look: "調べる", use: "使う", talk: "話す" } as const;
   const CAN = { look: "を調べられます", use: "を使えます", talk: "と話せます" } as const;
   const ABLE = { look: "調べられます", use: "使えます", talk: "話せます" } as const;
-  const verb = (id: SpotId | null) => VERB[kind(id)];
-  const canDo = (id: SpotId) => `${nameOf(id)}${CAN[kind(id)]}`;
+  // ボタンの文。スクーター修理は店の名前ではなく、話す相手（整備士のルカ）の名前にする
+  const action = (id: SpotId | null) => actionLabel(kind(id), !id ? null : id === "shop" ? LUKA.name : nameOf(id));
+  const canDo = (id: SpotId) => `${id === "shop" ? `${SHOP.name}の${LUKA.name}` : nameOf(id)}${CAN[kind(id)]}`;
   const approach = (id: SpotId) => `${nameOf(id)}に近づくと${ABLE[kind(id)]}`;
   const tapToDo = (id: SpotId) => `${nameOf(id)}をタップすると${ABLE[kind(id)]}`;
   const open = () => near && setOverlay((o) => o ?? opens(near, repair));
@@ -299,10 +301,14 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
       <div id="slot-result" className="slot-result" aria-live="polite">
         {slot.error && <p className="slot-error" role="alert">{slot.error}。「もう一度送る」で同じ時間帯を送り直します（二重には進みません）。</p>}
         {slot.note && <p className="slot-note">{slot.note}</p>}
+        {/* 祭りの準備：増えたら「誰の行動で +いくつ」を先頭に（準備をした出来事はここにまとめる）。まだ1度も進めていない間は、増える条件を書く（スマホは帯が狭いので「遊び方」だけ） */}
+        {!phone && !slot.last && !slot.note && !slot.error && !finished && <p className="slot-note">{FESTIVAL_GUIDE}</p>}
         {slot.last && (
           <p className="slot-events">
             <span className="slot-title">{slotLabel(slot.last.timeIndex)}：</span>
-            {slot.last.events.length ? slot.last.events.map(describeEvent).join("／") : "出来事はありませんでした"}
+            {!phone && festivalNote(slot.last.events).gained > 0 && <span className="festival-gain">{festivalNote(slot.last.events).text}</span>}
+            {slot.last.events.length ? slot.last.events.filter((e) => phone || e.kind !== "worked").map(describeEvent).join("／") : "出来事はありませんでした"}
+            {!phone && festivalNote(slot.last.events).gained === 0 && <span className="slot-note">（{festivalNote(slot.last.events).text}）</span>}
           </p>
         )}
       </div>
@@ -349,6 +355,8 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
                     街の情報 <span aria-hidden="true">{infoOpen ? "▴" : "▾"}</span>
                   </button>
                 )}
+                {/* スマホは操作の帯が狭く、出来事の欄では切れるので、準備が進んだ知らせは街の絵の上の札に出す（次に時間帯を進めるまで） */}
+                {phone && slot.last && festivalNote(slot.last.events).gained > 0 && <span className="festival-gain" role="status">{festivalNote(slot.last.events).text}</span>}
                 {(!phone || infoOpen) && (
                   <>
                     <span className="town-name">{session.town.name}</span>
@@ -377,7 +385,7 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
               ) : (
                 <div className="town-actions">
                   <button type="button" ref={talkButton} className="btn primary" disabled={!near} aria-describedby="talk-hint" onClick={open}>
-                    {verb(near)} →
+                    {action(near)} →
                   </button>
                   <p className="hint" id="talk-hint">
                     {selected && near !== selected ? `${approach(selected)}。` : near ? `${canDo(near)}。` : firstHint ? FIRST_HINT : goalHint ?? "住民やスクーター修理に近づくと話せます。"}
