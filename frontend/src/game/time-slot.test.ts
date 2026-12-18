@@ -124,7 +124,7 @@ describe("時間帯を進める（SlotAdvancer）", () => {
   });
 });
 
-// #31：情報欄の「時間帯・祭りの進み具合・介入の残り」。進み具合は Rails の値をそのまま出す（目標値・割合は画面で作らない）
+// #31：情報欄の「時間帯・祭りの進み具合・介入の残り」。進み具合と成功ラインは Rails の値をそのまま出す（画面で数を作らない）
 describe("街の情報欄（statusLabel）", () => {
   const state = (o: Partial<PlaythroughState>): PlaythroughState =>
     ({ status: "in_progress", timeIndex: 0, timeSlots: 15, festivalProgress: 0, interventionsLeft: 3, residents: [], ...o });
@@ -137,7 +137,12 @@ describe("街の情報欄（statusLabel）", () => {
     expect(statusLabel(state({}))).toBe("時間帯 1/15・祭りの準備 0・介入 残り3");
   });
 
-  it("進み具合が大きくても、割合や上限を付けない", () => {
+  it("成功ラインが届いていれば「1/7」と目標を添える。超えても数はそのまま出す", () => {
+    expect(statusLabel(state({ festivalProgress: 1, successProgress: 7 }))).toBe("時間帯 1/15・祭りの準備 1/7・介入 残り3");
+    expect(statusLabel(state({ festivalProgress: 12, successProgress: 7 }))).toBe("時間帯 1/15・祭りの準備 12/7・介入 残り3");
+  });
+
+  it("成功ラインが届いていなければ、目標を画面で作らない", () => {
     expect(statusLabel(state({ timeIndex: 14, festivalProgress: 23, interventionsLeft: 0 }))).toBe("時間帯 15/15・祭りの準備 23・介入 残り0");
   });
 });
