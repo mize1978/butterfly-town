@@ -9,6 +9,8 @@ import { Bgm, BGM_CREDIT, BGM_SRC } from "./bgm";
 type Fs = { statSync(path: URL): { size: number } };
 const fs = (globalThis as unknown as { process: { getBuiltinModule(id: string): unknown } }).process.getBuiltinModule("node:fs") as Fs;
 const nop = () => {};
+// トップの水の初期値は window.matchMedia を見る。テストは node で動くので、動きを減らす設定ありとして置く
+(globalThis as unknown as { window?: unknown }).window ??= { matchMedia: () => ({ matches: true }) };
 
 function setup(play: () => Promise<void> = () => Promise.resolve()) {
   const audio = { loop: false, play: vi.fn(play), pause: vi.fn() };

@@ -37,7 +37,8 @@ p { margin: 0; }
 .title-visual { position: absolute; inset: 0; background: var(--field) url("/art/town.webp") center / cover no-repeat; }
 /* 川だけを描くキャンバス。背景と同じく中央寄せ・cover で伸び縮みさせ、絵とずれないようにする */
 .title-water { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
-.water-toggle { position: absolute; right: 16px; bottom: 16px; background: rgba(251, 247, 236, .9); }
+.title-toggles { position: absolute; right: 16px; bottom: 16px; display: flex; gap: 8px; }
+.title-toggles .btn { background: rgba(251, 247, 236, .9); }
 .title-visual::after { content: ""; position: absolute; inset: 0;
   background: radial-gradient(ellipse at center, rgba(37, 75, 67, .05) 30%, rgba(37, 75, 67, .55) 100%); }
 .title-card { position: relative; width: min(440px, 100%); display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center;
