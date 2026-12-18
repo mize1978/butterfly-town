@@ -38,7 +38,10 @@ export function TownMenu({ onClose, onExitToTitle, aiDecisions, aiConversation }
             <button type="button" className="btn wide" onClick={() => setView("howto")}>遊び方</button>
             <button type="button" className="btn wide" onClick={() => setView("save")}>保存・中断</button>
             <SoundButton className="btn wide" />
-            <p className="locked-note">{BGM_CREDIT}</p>
+            <p className="locked-note">
+              曲：<a href={BGM_CREDIT.source} target="_blank" rel="noopener noreferrer">{BGM_CREDIT.title}</a>（{BGM_CREDIT.artist}・incompetech.com）<br />
+              <a href={BGM_CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer">{BGM_CREDIT.license}</a>・{BGM_CREDIT.changes}
+            </p>
             <Locked labels={["記録", "着せ替え"]} note="試作版：記録・着せ替えは準備中です" />
             <button type="button" className="btn wide" onClick={() => setView("leave")}>トップへ戻る</button>
           </>
