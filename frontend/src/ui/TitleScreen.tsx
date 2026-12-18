@@ -2,6 +2,7 @@
 // 登録・ログイン（#16）はここから。ログイン中は、メールアドレスとログアウトを出す。
 // アカウントに保存した街を開く「つづきから」はまだ無いので、押せないボタンは出さない（#40・#41 で作るときに出す）。ゲストの進行中の街へは「ゲストで遊ぶ」から戻る（ログインしていても、街はゲストの街のまま）
 import type { User } from "../api/auth";
+import { BGM_CREDIT } from "../audio/bgm";
 import { CONTACT_URL } from "./LegalScreen";
 import { SAVE_NOTICE } from "./save-notice";
 
@@ -44,6 +45,13 @@ export function TitleScreen({ onGuest, onHowTo, onLastResult, onTerms, onPrivacy
           ? <a className="link" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
           : <span className="link-off">お問い合わせ（準備中）</span>}
       </nav>
+      <details className="locked-note" lang="en" style={{ fontSize: "11px", lineHeight: 1.5 }}>
+        <summary style={{ cursor: "pointer" }}>Credits</summary>
+<p className="locked-note" lang="en" style={{ fontSize: "11px", lineHeight: 1.5 }}>
+              “<a href={BGM_CREDIT.source} target="_blank" rel="noopener noreferrer">{BGM_CREDIT.title}</a>” by {BGM_CREDIT.artist} · incompetech.com<br />
+              <a href={BGM_CREDIT.licenseUrl} target="_blank" rel="noopener noreferrer">{BGM_CREDIT.license}</a> · Volume adjusted &amp; format converted
+            </p>
+      </details>
     </main>
   );
 }
