@@ -9,8 +9,8 @@ const ev = (kind: string, actorKey: string, targetKey: string | null = null) => 
 
 describe("時間帯を進めた後：誰の行動で、準備がいくつ進んだか", () => {
   it("準備をした住民の名前と、増えた数を出す", () => {
-    expect(festivalNote([ev("worked", "a")])).toEqual({ gained: 1, text: "祭りの準備 +1（Ren）" });
-    expect(festivalNote([ev("invited", "a", "c"), ev("worked", "a"), ev("worked", "b")])).toEqual({ gained: 2, text: "祭りの準備 +2（Ren・Tetsu）" });
+    expect(festivalNote([ev("worked", "a")])).toMatchObject({ gained: 1, text: "祭りの準備 +1（Ren）" });
+    expect(festivalNote([ev("invited", "a", "c"), ev("worked", "a"), ev("worked", "b")])).toMatchObject({ gained: 2, text: "祭りの準備 +2（Ren・Tetsu）" });
   });
   it("誘い・相談・承諾だけでは増えないので、増えたとは書かない", () => {
     const n = festivalNote([ev("invited", "a", "c"), ev("accepted", "c", "a"), ev("consulted", "c", "a")]);

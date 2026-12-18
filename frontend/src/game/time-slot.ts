@@ -11,9 +11,11 @@ export const dayTime = (i: number) => `${day(i)}日目・${PARTS[i % 3]}`; // �
 export const slotLabel = (i: number) => `${day(i)}日目の${PARTS[i % 3]}`;
 
 // 街の情報欄（#31）：「時間帯 3/15・祭りの準備 2・介入 残り2」。値はどれも Rails が確定した状態のまま出す。
-// 祭りの進み具合は目標値・割合を付けない（勝敗のしきい値は Rails が決める・#34）
-export const statusLabel = (s: Pick<PlaythroughState, "timeIndex" | "timeSlots" | "festivalProgress" | "interventionsLeft">) =>
-  `時間帯 ${s.timeIndex + 1}/${s.timeSlots}・祭りの準備 ${s.festivalProgress}・介入 残り${s.interventionsLeft}`;
+// 祭りの準備には、Rails が返す成功ラインを「1/7」と添える（#34。結果を見る前から目標が分かるように）。届いていなければ数だけ出す
+export const festivalGoal = (s: Pick<PlaythroughState, "festivalProgress" | "successProgress">) =>
+  `祭りの準備 ${s.festivalProgress}${s.successProgress ? `/${s.successProgress}` : ""}`;
+export const statusLabel = (s: Pick<PlaythroughState, "timeIndex" | "timeSlots" | "festivalProgress" | "successProgress" | "interventionsLeft">) =>
+  `時間帯 ${s.timeIndex + 1}/${s.timeSlots}・${festivalGoal(s)}・介入 残り${s.interventionsLeft}`;
 
 // ボタンに添える「いま → 次」。日が変わるときは日付も書く
 export function nextStepLabel(s: PlaythroughState): string {

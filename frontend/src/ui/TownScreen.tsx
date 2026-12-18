@@ -37,7 +37,7 @@ import { InterventionPanel } from "./InterventionPanel";
 import { slotAdvanceBlocked } from "../game/intervention";
 import { actionLabel } from "../game/action-label";
 import { FESTIVAL_GUIDE, festivalNote } from "../game/festival-note";
-import { afterClose, aheadNote, budgetStop, describeEvent, nextStepLabel, outcomeNote, slotLabel, SlotAdvancer, statusLabel, type BudgetStop } from "../game/time-slot";
+import { afterClose, aheadNote, budgetStop, describeEvent, festivalGoal, nextStepLabel, outcomeNote, slotLabel, SlotAdvancer, statusLabel, type BudgetStop } from "../game/time-slot";
 
 // 時間帯を進めた結果の表示。error：通信・HTTP の失敗（同じ時間帯をもう一度送れる）。note：409 の案内。last：直前に確定した時間帯の出来事
 type SlotView = { sending: boolean; error: string | null; note: string | null; last: TimeSlot | null };
@@ -338,7 +338,7 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
                 <div className="town-info town-info-probe" aria-hidden="true">
                   <button type="button" className="badge errand-badge" tabIndex={-1}>{LONGEST_ERRAND}<span className="errand-map">地図で見る</span></button>
                   <span className="town-name">{session.town.name}</span>
-                  {playthrough && <span className="badge town-status">{longestStatus(playthrough.timeSlots)}</span>}
+                  {playthrough && <span className="badge town-status">{longestStatus(playthrough.timeSlots, playthrough.successProgress)}</span>}
                   {playthrough?.residents.map((r) => <span key={r.key} className="badge resident-away">{awayLine({ key: r.key, name: residentName(r.key), where: longestWhere(session.town) })}</span>)}
                   <span className="badge">ゲスト・位置と修理は保存なし</span>
                 </div>
@@ -355,8 +355,10 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
                     街の情報 <span aria-hidden="true">{infoOpen ? "▴" : "▾"}</span>
                   </button>
                 )}
+                {/* スマホ：祭りの準備の目標は「街の情報」を開かなくても見せる */}
+                {phone && playthrough && <span className="badge festival-goal">{festivalGoal(playthrough)}</span>}
                 {/* スマホは操作の帯が狭く、出来事の欄では切れるので、準備が進んだ知らせは街の絵の上の札に出す（次に時間帯を進めるまで） */}
-                {phone && slot.last && festivalNote(slot.last.events).gained > 0 && <span className="festival-gain" role="status">{festivalNote(slot.last.events).text}</span>}
+                {phone && slot.last && festivalNote(slot.last.events).gained > 0 && <span className="festival-gain" role="status">{festivalNote(slot.last.events).short}</span>}
                 {(!phone || infoOpen) && (
                   <>
                     <span className="town-name">{session.town.name}</span>

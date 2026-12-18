@@ -6,7 +6,8 @@ import { residentName } from "./residents";
 
 export const FESTIVAL_GUIDE = "祭りの準備は、住民が準備をすると進みます。「介入」は、住民が動くきっかけになります。";
 
-export function festivalNote(events: readonly TimeSlotEvent[]): { gained: number; text: string } {
+export function festivalNote(events: readonly TimeSlotEvent[]): { gained: number; text: string; short: string } {
   const by = events.filter((e) => e.kind === "worked").map((e) => (e.actorKey ? residentName(e.actorKey) : "だれか"));
-  return by.length ? { gained: by.length, text: `祭りの準備 +${by.length}（${by.join("・")}）` } : { gained: 0, text: "準備は変わらず" };
+  const short = `+${by.length}（${by.join("・")}）`; // 目標の札のとなりに置く短い形
+  return by.length ? { gained: by.length, text: `祭りの準備 ${short}`, short } : { gained: 0, text: "準備は変わらず", short: "" };
 }

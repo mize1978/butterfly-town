@@ -8,6 +8,7 @@ export type PlaythroughState = {
   timeIndex: number; // いまの時間帯 0〜14
   timeSlots: number; // 時間帯の数（15）
   festivalProgress: number;
+  successProgress?: number; // 祭りの成功ライン（Rails の Playthrough::SUCCESS_PROGRESS）。画面では決めない
   interventionsLeft: number;
   residents: ResidentState[];
   result?: "success" | "failure"; // 終わった街の勝敗（#34）。進行中は無い
@@ -33,6 +34,7 @@ export function parsePlaythrough(body: unknown): PlaythroughState {
     residents: residents.map((r) => ({ key: r.key as string, locationKey: r.location_key as string }))
   };
   if (body.result === "success" || body.result === "failure") state.result = body.result;
+  if (isInt(body.success_progress) && body.success_progress > 0) state.successProgress = body.success_progress;
   if (typeof body.talk_available === "boolean") state.talkAvailable = body.talk_available;
   return state;
 }
