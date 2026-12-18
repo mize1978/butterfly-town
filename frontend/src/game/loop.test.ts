@@ -167,7 +167,7 @@ describe("商店の裏で部品を拾い、作業台へ戻る", () => {
   it("4つの部品は裏道（商店の裏）に置かれ、作業台は修理店の左の作業場にある", () => {
     for (const id of PART_IDS) {
       expect(PARTS[id].pos.y, id).toBeLessThan(200);
-      expect(PARTS[id].where, id).toMatch(/裏/);
+      expect(PARTS[id].where, id).toMatch(/上の道/);
     }
     expect(BENCH.pos.x).toBeLessThan(SHOP.pos.x - 500); // 店先の左
   });

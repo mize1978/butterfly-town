@@ -24,7 +24,7 @@ export const MINT: TalkingNpc = {
 export const SORA: TalkingNpc = {
   id: "npc-sora", name: "ソラ", role: "広場の常連", art: "kid", pos: { x: 1530, y: 1430 },
   hit: { halfW: 34, top: 150, bottom: 14 },
-  lines: [{ speaker: "resident", text: "裏道には、西の下り道から行けるんだよ" }]
+  lines: [{ speaker: "resident", text: "商店の上の道には、左の坂道から行けるんだよ" }]
 };
 
 export const FIXED_NPCS: readonly FixedNpc[] = [LUKA, MINT, SORA]; // 街に描く3人

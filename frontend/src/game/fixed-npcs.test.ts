@@ -31,7 +31,7 @@ describe("固定NPC 3人の名前とセリフ", () => {
 
   it("ミントとソラは決まったセリフを1つ話す（言葉はみぜの指定どおり）", () => {
     expect(MINT.lines.map((l) => l.text)).toEqual(["いらっしゃい！焼きたてのパンの香りって、元気が出るでしょ？"]);
-    expect(SORA.lines.map((l) => l.text)).toEqual(["裏道には、西の下り道から行けるんだよ"]);
+    expect(SORA.lines.map((l) => l.text)).toEqual(["商店の上の道には、左の坂道から行けるんだよ"]);
     for (const n of TALKING_NPCS) expect(n.lines.every((l) => l.speaker === "resident")).toBe(true);
   });
 

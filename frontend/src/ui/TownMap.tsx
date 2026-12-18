@@ -6,10 +6,12 @@ import { useEffect, useRef } from "react";
 import type { Point, Town } from "../core/world";
 import { backgroundUrl } from "../game/art";
 import { LANDMARKS, mapPoint } from "../game/landmarks";
+import { awayLine, residentMarks, type AwayResident, type PlacedResident } from "../game/residents";
 import { dialogKeys } from "./dialog";
 
+// residents：住民の居場所（Rails が決めたいまの時間帯のもの）。街にいる住民は名前付きの印、家など地図の外にいる住民は地図の下に「Ren：家」と書く
 // goal：依頼の進み具合から決めた次の行き先（landmarks.ts の nextStop）。その印に「次はここ」を添えて目立たせる
-export function TownMap({ town, here, goal = null, onClose }: { town: Town; here: Point; goal?: string | null; onClose: () => void }) {
+export function TownMap({ town, here, residents, goal = null, onClose }: { town: Town; here: Point; residents?: { onMap: readonly PlacedResident[]; away: readonly AwayResident[] } | null; goal?: string | null; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { panel.current?.querySelector<HTMLElement>("button")?.focus(); }, []);
   // M キー・Esc で閉じる。フォーカスが地図の外（帯のボタンなど）にあっても閉じられるよう、ページ全体で受ける
@@ -37,15 +39,19 @@ export function TownMap({ town, here, goal = null, onClose }: { town: Town; here
         </div>
         <div className="map-sheet" style={{ aspectRatio: `${town.size.width} / ${town.size.height}` }}>
           <img src={backgroundUrl(town.background)} alt="" draggable={false} />
-          <ul className="map-marks" aria-label="主な場所">
+          <ul className="map-marks" aria-label="主な場所と住民">
             {LANDMARKS.map((l) => (
               <li key={l.name} className={`map-mark${side(l.at)}${l.name === goal ? " goal" : ""}`} style={at(l.at)}>
                 <span>{l.name === goal ? <><em>次はここ</em>{l.name}</> : l.name}</span>
               </li>
             ))}
+            {residentMarks(residents?.onMap ?? []).map((m) => (
+              <li key={`resident-${m.label}`} className={`map-mark resident${side(m.at)}`} style={at(m.at)}><span>{m.label}</span></li>
+            ))}
             <li className={`map-mark here${side(here)}`} style={at(here)} aria-current="location"><span>いまここ</span></li>
           </ul>
         </div>
+        {!!residents?.away.length && <p className="map-away">{residents.away.map((r) => <span key={r.key}>{awayLine(r)}</span>)}</p>}
         <p className="map-note">部品の場所は地図に出ません。街を歩いて探してください。</p>
       </div>
     </div>

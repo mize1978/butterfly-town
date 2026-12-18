@@ -35,6 +35,20 @@ export function placeResidents(town: Town, residents: readonly ResidentState[]):
   return { onMap, away };
 }
 
+// 地図の印：近くに立つ住民（同じ場所）は、札が重ならないよう1つの印にまとめる
+const SAME_PLACE = 300;
+export function residentMarks(onMap: readonly PlacedResident[]): { label: string; at: Point }[] {
+  const groups: PlacedResident[][] = [];
+  for (const r of onMap) {
+    const g = groups.find((g) => g.some((o) => Math.hypot(o.pos.x - r.pos.x, o.pos.y - r.pos.y) < SAME_PLACE));
+    if (g) g.push(r); else groups.push([r]);
+  }
+  return groups.map((g) => ({
+    label: g.map((r) => r.name).join("・"),
+    at: { x: g.reduce((s, r) => s + r.pos.x, 0) / g.length, y: g.reduce((s, r) => s + r.pos.y, 0) / g.length }
+  }));
+}
+
 export const awayLine = (r: AwayResident) => `${r.name}：${r.where}`;
 
 // 住民との会話の見出し（#32）。返事はいまは決まった返事で、実LLM（#30）にはまだつないでいない

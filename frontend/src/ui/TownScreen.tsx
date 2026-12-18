@@ -392,7 +392,7 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
             </div>
             {resumeNote && playthrough && <p className="resume-note" role="status">{resumeLine(playthrough)}</p>}
             {overlay === "prologue" && <Prologue onDone={() => { onIntroDone?.(); close(main); }} />}
-            {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
+            {overlay === "map" && <TownMap town={session.town} here={session.sim.pos} residents={placed} goal={goal?.name ?? null} onClose={() => close(mapButton)} />}
             {overlay === "menu" && <TownMenu onClose={() => close(menuButton)} onExitToTitle={onExitToTitle} aiDecisions={session.town.aiDecisions ?? false} aiConversation={session.town.aiConversation ?? false} />}
             {talking && (
               // 住民との会話（#32）：決まった話題から選び、返事は決まった文。住民の行動判断が実LLM（#30）のときは、そのことを分けて書く

@@ -23,7 +23,7 @@ export type Town = {
   walkable: Poly; // 歩ける範囲。建物・水路・柵はこの外側にある
   paths?: readonly Poly[]; // walkable につながる、ほかの歩ける範囲（絵の外の通り・裏道など）。どれか1つの中なら歩ける
   foreground: Poly[]; // 人物の手前に重なる植栽・屋根の上の煙突など（多角形の並び）。背景のこの範囲を人物の上に描き直す
-  margin?: { top: number }; // 絵の上の端より上に映してよい余白（絵のいちばん上の道に立っても頭まで映すため）。余白には絵の上の端を折り返して描く
+  margin?: { top: number }; // 絵の上の端より上に映してよい余白（絵のいちばん上の道に立っても頭まで映すため）。余白には絵の上の端の続き（art/<background>-top.webp）を描く
   spawn: Point; // 街に出たときの足元の位置
   // 住民の場所のうち、街の絵の上にあるもの（#31）。stands は住民の人数分の立ち位置（足元）。どこにいるかは Rails が決める
   places: Record<string, Place>;

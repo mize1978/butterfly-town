@@ -42,3 +42,8 @@ describe("カメラ", () => {
     expect(v.x).toBeCloseTo(viewTarget(TOWN, to).x, 1);
   });
 });
+
+// 絵の上の端の続き（art/town-top.webp）は 125 の高さで描いてある。映してよい余白をそれより大きくすると、絵の無い所が見える
+it("上の余白は、絵の上の端の続きの絵の高さに収める", () => {
+  expect(TOWN.margin!.top).toBeLessThanOrEqual(125);
+});
