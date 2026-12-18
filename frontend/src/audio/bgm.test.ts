@@ -1,10 +1,11 @@
 // BGM：最初は音なし。「音：オン」を押したときだけ曲を読み込んで流し、タブを離れている間は止める
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TitleShell } from "../ui/TitleShell";
 import { TownMenu } from "../ui/TownMenu";
-import { Bgm, BGM_CREDIT, BGM_SRC } from "./bgm";
+import { Bgm, BGM_CREDIT, BGM_LOOP, BGM_SRC } from "./bgm";
+import { LoopPlayer } from "./loop-player";
 
 type Fs = { statSync(path: URL): { size: number } };
 const fs = (globalThis as unknown as { process: { getBuiltinModule(id: string): unknown } }).process.getBuiltinModule("node:fs") as Fs;
@@ -13,7 +14,7 @@ const nop = () => {};
 (globalThis as unknown as { window?: unknown }).window ??= { matchMedia: () => ({ matches: true }) };
 
 function setup(play: () => Promise<void> = () => Promise.resolve()) {
-  const audio = { loop: false, play: vi.fn(play), pause: vi.fn() };
+  const audio = { play: vi.fn(play), pause: vi.fn() };
   const create = vi.fn((_src: string) => audio);
   return { audio, create, bgm: new Bgm(create) };
 }
@@ -29,7 +30,6 @@ describe("BGM", () => {
     const { bgm, create, audio } = setup();
     await bgm.toggle();
     expect(create).toHaveBeenCalledWith(BGM_SRC);
-    expect(audio.loop).toBe(true);
     expect(audio.play).toHaveBeenCalledTimes(1);
     expect(bgm.on).toBe(true);
     await bgm.toggle();
@@ -94,9 +94,39 @@ describe("音のボタン", () => {
     for (const html of [title, menu]) expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*>音：オフ<\/button>/);
   });
 
-  it("メニューに、曲名と AI で作った曲であることを書く", () => {
+  it("メニューに、曲名・作者・利用許諾（CC BY 4.0）・手を加えたことを、リンクつきで書く", () => {
     const menu = renderToStaticMarkup(createElement(TownMenu, { onClose: nop, onExitToTitle: nop }));
-    expect(menu).toContain(BGM_CREDIT);
-    expect(BGM_CREDIT).toMatch(/空想の扉にて.*Mureka.*AI/);
+    expect(BGM_CREDIT).toMatchObject({ title: "Bushwick Tarantella Loop", artist: "Kevin MacLeod", license: "CC BY 4.0" });
+    for (const t of [BGM_CREDIT.title, BGM_CREDIT.artist, BGM_CREDIT.license, "音量と形式を変更", 'href="https://creativecommons.org/licenses/by/4.0/"', 'href="https://incompetech.com/']) expect(menu).toContain(t);
+  });
+});
+
+describe("つなぎ目なしで繰り返す（LoopPlayer）", () => {
+  function setup() {
+    const source = { buffer: null as unknown, loop: false, loopStart: 0, loopEnd: 0, connect: vi.fn(), start: vi.fn() };
+    const ctx = { resume: vi.fn(async () => {}), suspend: vi.fn(async () => {}), decodeAudioData: vi.fn(async () => "曲"), createBufferSource: vi.fn(() => source), destination: {} };
+    return { source, ctx };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("曲の1周ぶんだけを繰り返し、止めて戻すと続きから流れる（作り直さない）", async () => {
+    const { source, ctx } = setup();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("mp3")));
+    const p = new LoopPlayer("/a.mp3", BGM_LOOP, () => ctx as unknown as AudioContext);
+    const playing = p.play();
+    expect(ctx.resume).toHaveBeenCalledTimes(1); // 押したその場で音を出す準備をする（読み込みを待つと、ブラウザが止める）
+    await playing;
+    expect(source).toMatchObject({ buffer: "曲", loop: true, loopStart: BGM_LOOP.start, loopEnd: BGM_LOOP.end });
+    expect(source.start).toHaveBeenCalledWith(0, BGM_LOOP.start);
+    p.pause(); await p.play();
+    expect(ctx.suspend).toHaveBeenCalledTimes(1);
+    expect(source.start).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("読み込めないときは失敗を返す", async () => {
+    const { ctx } = setup();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    await expect(new LoopPlayer("/a.mp3", BGM_LOOP, () => ctx as unknown as AudioContext).play()).rejects.toThrow();
   });
 });
