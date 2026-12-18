@@ -100,6 +100,7 @@ describe("トップから前回の祭りの結果（#73）", () => {
   it("進行中の街へ再開してからトップへ戻った場合も、結果を開ける", async () => {
     current = ongoing;
     await mount();
+    await click("続きから遊ぶ →");
     await click("街からトップへ");
     await click("前回の祭りの結果");
     expect(host.textContent).toContain("祭りは成功！");
@@ -117,7 +118,6 @@ describe("トップから前回の祭りの結果（#73）", () => {
   it("進行中の街があるときは「続きから遊ぶ」になり、押すと新しい街を作らずに進行中の街へ戻る", async () => {
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     await click("前回の祭りの結果");
     expect(host.textContent).toContain("祭りは成功！");
     const labels = [...host.querySelectorAll("button")].map((b) => b.textContent);
@@ -132,7 +132,6 @@ describe("トップから前回の祭りの結果（#73）", () => {
   it("「続きから遊ぶ」は、押したときの進行中の街の状態を Rails から取り直して街へ戻る", async () => {
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     current = { ...ongoing, time_index: 5 }; // 別のタブなどで進んだ
     await click("前回の祭りの結果");
     await click("続きから遊ぶ →");
@@ -144,7 +143,6 @@ describe("トップから前回の祭りの結果（#73）", () => {
   it("「続きから遊ぶ」で取り直しに失敗したら、結果画面に理由を出して押し直せる", async () => {
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     await click("前回の祭りの結果");
     fetchMock.mockImplementationOnce(async () => { throw new TypeError("offline"); });
     await click("続きから遊ぶ →");
@@ -168,7 +166,6 @@ describe("トップから前回の祭りの結果（#73）", () => {
   it("「続きから遊ぶ」の通信中は「トップへ戻る」を押せない（返事が来て街へ飛ばない）", async () => {
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     await click("前回の祭りの結果");
     let release!: () => void;
     fetchMock.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(json(ongoing)); }));
@@ -228,7 +225,6 @@ describe("結果画面を開いたとき、勝敗の見出しから見える（#
     vi.stubGlobal("scrollTo", scrollTo);
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     await click("前回の祭りの結果");
     expect(scrollTo).toHaveBeenCalledTimes(1);
     const resume = [...host.querySelectorAll("button")].find((b) => b.textContent === "続きから遊ぶ →")!;
@@ -279,7 +275,6 @@ describe("結果画面のボタンの通信が遅れて失敗したとき（#88�
   it("「続きから遊ぶ」：失敗のあともフォーカスはボタンにあり、理由を読めて、押し直すと街へ戻れる", async () => {
     current = ongoing;
     await mount();
-    await click("街からトップへ");
     await click("前回の祭りの結果");
     const button = primary();
     expect(button.textContent).toBe("続きから遊ぶ →");
