@@ -2,15 +2,18 @@
 import { restDistance } from "./appearance";
 import { classify, type Dir } from "./direction";
 import { WALK, type Tuning } from "./motion";
-import { DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, WALK_RADIUS, type Point, type Town } from "./world";
+import { findRoute, routeLength } from "./route";
+import { allowed, DEAD_ZONE, MAX_DT, moveAlong, nearestAllowed, WALK_RADIUS, type Point, type Town } from "./world";
 
 const ARRIVE = 0.5; // goTo の目的地に着いたとみなす、止まる線からのゆとり
 const STALL = 0.5; // goTo で、目的地へ近づけないまま動き続けてよい秒数
+const DETOUR = 2; // 立てない所をクリックしたとき、近くの立てる地点までの道がまっすぐの距離のこの倍より長ければ、回り込まない
 
 export class Sim {
   pos: Point;
   facing: 1 | -1 = 1;
   target: Point | null = null; // マウスを押している間（または goTo で目的地へ向かう間）だけ値を持つ
+  private corners: Point[] = []; // goTo で、目的地までに曲がる地点（近い順）。まっすぐ行けるときは空
   private going = false; // goTo の目的地へ向かっている（着いたら・進めなくなったら止まる）
   private closest = Infinity; // goTo で、これまでで最も目的地に近づいた距離
   private stalled = 0; // goTo で、目的地へ近づけていない秒数（縁に沿って行き来しているだけなら止める）
@@ -27,12 +30,20 @@ export class Sim {
     this.pos = { ...town.spawn };
   }
 
-  press(p: Point) { this.target = p; this.going = false; }
+  press(p: Point) { this.target = p; this.going = false; this.corners = []; }
   // 目的地を決めて歩く（離しても止まらない）。着く・壁で進めなくなる・別の入力で終わる。
-  // 歩ける範囲の外を選んだときは、その近くの歩ける地点を目的地にする（近くに無ければ、選んだ地点の方へ壁まで進む）
-  goTo(p: Point) { this.target = nearestAllowed(this.town, p) ?? p; this.going = true; this.closest = Infinity; this.stalled = 0; }
+  // 間に屋台・水路・建物があれば、通れる道を探して回る（route.ts）。
+  // 歩ける範囲の外を選んだときは、その近くの歩ける地点を目的地にする（近くに無ければ、選んだ地点の方へ壁まで進む）。
+  // その地点が水路の向こう岸など、大きく回り込む先なら、回り込まずに選んだ方へ進む
+  goTo(p: Point) {
+    const to = nearestAllowed(this.town, p) ?? p, route = findRoute(this.town, this.pos, to);
+    const far = !!route && !allowed(this.town, p.x, p.y) && routeLength(this.pos, route) > DETOUR * Math.hypot(to.x - this.pos.x, to.y - this.pos.y) + 100;
+    this.target = to;
+    this.corners = route && !far ? route.slice(0, -1) : [];
+    this.going = true; this.closest = Infinity; this.stalled = 0;
+  }
   // 入力を離す。離した後も減速しながら少し進んでから止まる
-  release() { this.target = null; this.going = false; }
+  release() { this.target = null; this.going = false; this.corners = []; }
   // 止まったまま、p の方へ向き直る（会話を始めたとき相手の方を向く）。歩いていても向きだけ変える
   faceToward(p: Point) {
     const dx = p.x - this.pos.x, dy = p.y - this.pos.y;
@@ -41,7 +52,7 @@ export class Sim {
     if (Math.abs(dx) > 1) this.facing = dx < 0 ? -1 : 1;
   }
   // 減速せずその場で止める（画面の切り替えなど）
-  halt() { this.target = null; this.going = false; this.speed = 0; this.speedRatio = 0; }
+  halt() { this.target = null; this.going = false; this.corners = []; this.speed = 0; this.speedRatio = 0; }
 
   // 最高速度まで accel 秒で加速し、離すと decel 秒で減速して止まる。押している地点の近くでは行き過ぎないよう手前から減速する
   step(dt: number) {
@@ -49,11 +60,16 @@ export class Sim {
     dt = Math.min(Math.max(dt, 0), MAX_DT);
     const max = t.walkSpeed;
     let want = 0, room = Infinity;
+    let corner: Point | undefined;
     if (this.target) {
-      const dx = this.target.x - this.pos.x, dy = this.target.y - this.pos.y, d = Math.hypot(dx, dy);
+      while (this.corners.length && Math.hypot(this.corners[0].x - this.pos.x, this.corners[0].y - this.pos.y) < 1) { this.corners.shift(); this.closest = Infinity; this.stalled = 0; }
+      corner = this.corners[0];
+      const aim = corner ?? this.target;
+      const dx = aim.x - this.pos.x, dy = aim.y - this.pos.y, d = Math.hypot(dx, dy);
       if (Math.abs(dx) > 10) this.facing = dx < 0 ? -1 : 1;
       // 目的地へ向かうとき、減速は止まる線（DEAD_ZONE）へ近づき続けて越えないので、線の 0.5 手前で「着いた」とみなす
-      if (d < DEAD_ZONE || (this.going && d < DEAD_ZONE + ARRIVE)) { this.speed = 0; if (this.going) { this.target = null; this.going = false; } }
+      if (corner) { this.dir = { x: dx / d, y: dy / d }; room = d; want = max; } // 曲がり角では減速しない（角を越えない分だけ進む）
+      else if (d < DEAD_ZONE || (this.going && d < DEAD_ZONE + ARRIVE)) { this.speed = 0; if (this.going) { this.target = null; this.going = false; } }
       else {
         this.dir = { x: dx / d, y: dy / d };
         room = d - DEAD_ZONE;
@@ -69,7 +85,7 @@ export class Sim {
     this.pos = { x: next.x, y: next.y };
     // 目的地へ向かう間、縁に沿って動いてはいても 0.5 秒近づけていなければ止まる（壁の向こうを選んだとき、縁を行き来し続けない）
     if (this.going && this.target) {
-      const d = Math.hypot(this.target.x - this.pos.x, this.target.y - this.pos.y);
+      const aim = corner ?? this.target, d = Math.hypot(aim.x - this.pos.x, aim.y - this.pos.y);
       if (d < this.closest - 1) { this.closest = d; this.stalled = 0; }
       else if ((this.stalled += dt) > STALL) { this.target = null; this.going = false; }
     }
