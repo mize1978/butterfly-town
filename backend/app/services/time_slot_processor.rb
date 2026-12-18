@@ -115,7 +115,7 @@ class TimeSlotProcessor
   def billable? = @responder.respond_to?(:billable?) && @responder.billable?
 
   # 費用のかかる応答は、予約 → 呼び出し → 精算の順に AiBudget を通す（再試行も attempt つきで同じ予算に数える）。
-  # rails_only（受けた誘い）は、受け取れる応答（決まった応答）にだけ渡す。実LLM の入力には入れない
+  # rails_only（受けた誘い）は、受け取れる応答（決まった応答）にだけ渡す。実LLM は入力の my_promises で読む
   def respond(context, rails_only, run, attempt, base_version, time_index)
     unless billable?
       takes_rails_only = @responder.method(:call).parameters.any? { |kind, _| %i[key keyrest].include?(kind) }
