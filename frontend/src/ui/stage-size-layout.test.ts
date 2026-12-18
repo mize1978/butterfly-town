@@ -48,3 +48,14 @@ describe("PC：街の絵の枠は、残りの幅と高さをすべて使う", ()
     expect(decls(top, ".slot-result")).toMatch(/max-height/);
   });
 });
+
+// ノートPC（高さ 720 前後）では、上下の帯だけで 245px ほど使い、街が低く・人物が小さくなっていた
+describe("PC：高さの低い画面では、上下の帯を薄くして街を高くする", () => {
+  const at = css.indexOf("@media (min-width: 641px) and (min-height: 481px) and (max-height: 820px)");
+  it("スマホの条件（幅640以下・高さ480以下）と重ならない", () => expect(at).toBeGreaterThan(-1));
+  it("ヘッダー・時間帯のボタン・話すのボタンを低くする（押せる高さ 36px は保つ）", () => {
+    const block = css.slice(at, css.indexOf("\n}", at));
+    for (const sel of [".town-frame .bar", ".slot-button", ".town-actions .btn"]) expect(block, sel).toContain(sel);
+    for (const [, h] of block.matchAll(/min-height:\s*(\d+)px/g)) expect(Number(h)).toBeGreaterThanOrEqual(36);
+  });
+});

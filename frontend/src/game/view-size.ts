@@ -1,7 +1,7 @@
 // スマホで街を映す大きさ。PC の 1100×660 を縮めて並べるのではなく、街の画面の枠（ヘッダーの下の残り）と同じ形で映す。
 // 拡大率は「最低でもこの範囲は見える」大きさから決める。縦画面では横 440 が、横画面では縦 400 が基準になり、
 // 絵は縦横同じ倍率なので引き伸ばさない。最低範囲は、もとの 440×400 を PC と同じく 1.25 倍（倍率 80%）に広げた（2026-12-11）
-import { VIEW_WIDEN, type ViewSize } from "../core/camera";
+import { VIEW_SIZE, VIEW_WIDEN, type ViewSize } from "../core/camera";
 import type { Point, Town } from "../core/world";
 import { WALK_HEIGHT } from "../core/appearance";
 
@@ -17,9 +17,17 @@ export function tagStyle(compact: boolean): { font: number; padX: number; padY: 
 export const PHONE_QUERY = "(max-width: 640px), (max-height: 480px)";
 
 export function phoneViewSize(hostW: number, hostH: number, town: Town): ViewSize {
-  if (hostW <= 0 || hostH <= 0) return { w: PHONE_MIN_VIEW.w, h: PHONE_MIN_VIEW.h };
+  return viewFor(hostW, hostH, town, PHONE_MIN_VIEW);
+}
+
+// PC：枠は画面の幅と残りの高さいっぱい。1375×825（camera.ts の VIEW_SIZE）を最低範囲にして、枠と同じ形に広げて映す
+// （横長の画面では高さ 825 のまま、左右に見える範囲が増える）
+export const desktopViewSize = (hostW: number, hostH: number, town: Town): ViewSize => viewFor(hostW, hostH, town, VIEW_SIZE);
+
+function viewFor(hostW: number, hostH: number, town: Town, min: ViewSize): ViewSize {
+  if (hostW <= 0 || hostH <= 0) return { w: min.w, h: min.h };
   // 1画面の点あたり、街の絵を何点映すか。どちらの向きでも最低範囲を満たす大きい方を取る
-  let k = Math.max(PHONE_MIN_VIEW.w / hostW, PHONE_MIN_VIEW.h / hostH);
+  let k = Math.max(min.w / hostW, min.h / hostH);
   // 街より大きくは映せないので、はみ出す場合は形を保ったまま縮める
   k = Math.min(k, town.size.width / hostW, town.size.height / hostH);
   return { w: Math.round(hostW * k), h: Math.round(hostH * k) };

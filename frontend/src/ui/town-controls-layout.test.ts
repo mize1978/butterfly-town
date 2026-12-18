@@ -47,9 +47,15 @@ describe("390px：時間帯の操作は街の絵の外に置く", () => {
   });
 });
 
-// PC：街の絵の大きさを「画面の高さ − 決め打ちの 230px」から決めていたので、情報の札が2段に折り返すと
-// 下の「話す」の列が画面の外へ押し出された（1280×800 で 37px、1920×1080 でも 3px はみ出し、ページがスクロールした）
+// PC：以前、街の絵の大きさを決め打ちの高さから計算していて、情報の札が2段に折り返すと下の「話す」の列が画面の外へ押し出された。
+// いまは高さを計算せず、縦に並べて街の絵だけを残りの高さに伸び縮みさせる
 describe("PC：情報の札が折り返しても、話すの列は画面に収まる", () => {
+  it("画面の高さの中で縦に並べ、縮むのは街の絵だけ", () => {
+    expect(decls(css, ".town-frame")).toMatch(/height:\s*100dvh/);
+    expect(decls(css, ".town-stage")).toMatch(/flex-direction:\s*column/);
+    expect(decls(css, ".world-wrap")).toMatch(/flex:\s*1[^;]*;[\s\S]*min-height:\s*0/);
+    for (const c of [".town-top", ".town-actions"]) expect(decls(css, c), c).toMatch(/flex:\s*none/);
+  });
 });
 
 // 390px：街の情報（.town-info）はタップを街の絵へ通すため押せない設定にしていて、その中の依頼の札

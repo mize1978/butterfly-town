@@ -10,8 +10,8 @@ import { WALK_RADIUS, type Point, type Poly, type Town } from "../core/world";
 import type { Session, Tags } from "../game/session";
 import { BENCH, isResidentSpot, PART_IDS, PARTS, partSpotId, partsInTown, residentSpotId, SHOP, type PartId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import type { PlacedResident } from "../game/residents";
-import { VIEW_SIZE, type ViewSize } from "../core/camera";
-import { PHONE_QUERY, phoneViewSize, RESIDENT_TAG_FLOOR, RESIDENT_TAG_GAP, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
+import type { ViewSize } from "../core/camera";
+import { desktopViewSize, PHONE_QUERY, phoneViewSize, RESIDENT_TAG_FLOOR, RESIDENT_TAG_GAP, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
 import { effectFrame, FLOCK_TONES } from "../game/butterfly";
 // 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
 import { ART_BASE, BG_EXT } from "../game/art";
@@ -584,11 +584,12 @@ function bindPointer(el: HTMLCanvasElement, s: Session, tagBounds: () => Tags): 
   };
 }
 
-// 枠の大きさから、映す大きさ（街の座標）と描く倍率を決める。PC は 1375×825（camera.ts）・倍率1のまま。
-// スマホは枠と同じ形で映し、画面の点の細かさ（最大2倍）まで拡大して描く（キャンバスが粗く、小さい文字がぼやけるのを防ぐ）
+// 枠の大きさから、映す大きさ（街の座標）と描く倍率を決める。PC もスマホも枠と同じ形で映す（PC は倍率1のまま）。
+// スマホは画面の点の細かさ（最大2倍）まで拡大して描く（キャンバスが粗く、小さい文字がぼやけるのを防ぐ）
 function layoutFor(host: HTMLElement, s: Session): { view: ViewSize; zoom: number; phone: boolean } {
-  if (!window.matchMedia(PHONE_QUERY).matches) return { view: VIEW_SIZE, zoom: 1, phone: false };
-  const r = host.getBoundingClientRect(), view = phoneViewSize(r.width, r.height, s.town);
+  const r = host.getBoundingClientRect();
+  if (!window.matchMedia(PHONE_QUERY).matches) return { view: desktopViewSize(r.width, r.height, s.town), zoom: 1, phone: false };
+  const view = phoneViewSize(r.width, r.height, s.town);
   const zoom = Math.max(1, (r.width / view.w) * Math.min(window.devicePixelRatio || 1, 2));
   return { view, zoom, phone: true };
 }
