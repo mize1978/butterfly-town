@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fetchResult, type FestivalResult } from "../api/result";
 import { interventionLines, relationshipChanges, timeline, verdict } from "../game/result";
-import { Frame } from "./Frame";
+import { WideCard } from "./WideCard";
 
 type Load = { status: "loading" } | { status: "error"; message: string } | { status: "none" } | { status: "ready"; result: FestivalResult };
 // ongoing：同じブラウザに進行中の街がある（トップから結果を開いた場合・#73）。このとき「もう一度遊ぶ」は新しい街を作らず続きになるので、
@@ -56,21 +56,22 @@ export function ResultScreen({ onRetry, onTitle, starting, retryError = null, on
   );
 
   return (
-    <Frame label="祭りの結果">
-      <main className="page result-page">
-        {load.status === "loading" && <p className="status" role="status">結果を確かめています…</p>}
-        {load.status === "error" && (
-          <div className="status error" role="alert" tabIndex={-1} ref={setLead}>
-            <p>{load.message}</p>
-            <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>もう一度読み込む</button>
-          </div>
-        )}
-        {load.status === "none" && <p className="status" tabIndex={-1} ref={setLead}>終わった街がまだありません。</p>}
-        {load.status === "ready" && <ResultBody result={load.result} headingRef={setLead} />}
-        {load.status !== "loading" && actions}
-        {load.status !== "loading" && next.note && <p className="note">{next.note}</p>}
-      </main>
-    </Frame>
+    <WideCard label="祭りの結果" className="result-page" footer={load.status !== "loading" && (
+      <>
+        {actions}
+        {next.note && <p className="note">{next.note}</p>}
+      </>
+    )}>
+      {load.status === "loading" && <p className="status" role="status">結果を確かめています…</p>}
+      {load.status === "error" && (
+        <div className="status error" role="alert" tabIndex={-1} ref={setLead}>
+          <p>{load.message}</p>
+          <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>もう一度読み込む</button>
+        </div>
+      )}
+      {load.status === "none" && <p className="status" tabIndex={-1} ref={setLead}>終わった街がまだありません。</p>}
+      {load.status === "ready" && <ResultBody result={load.result} headingRef={setLead} />}
+    </WideCard>
   );
 }
 

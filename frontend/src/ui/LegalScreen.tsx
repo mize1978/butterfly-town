@@ -1,7 +1,7 @@
 // 利用規約・プライバシーポリシー（本リリース前・2026-12-16 下書き。同日、Google フォーム・運営者「みぜ」・削除の依頼の手順を追記）。トップの下のリンクから開く。
 // プライバシーポリシーは、いまの実装で実際に扱っている情報だけを書く（legal.test.ts が Rails の設定と照らし合わせる）。
 // 扱う情報を増やしたら、ここも直す。問い合わせは個人のメールアドレスを出さず、Google フォームで受ける
-import { Frame } from "./Frame";
+import { useStartAtTop, WideCard } from "./WideCard";
 
 // 問い合わせの Google フォーム（回答者用の URL）。null にすると、画面には「準備中」と出す
 export const CONTACT_URL: string | null = "https://docs.google.com/forms/d/e/1FAIpQLSc12rJ9qJtZcN6msOKz6Ufk55zzuzcRXB7xAEbC9p6Cqx54XA/viewform";
@@ -102,18 +102,18 @@ export function LegalBody({ doc }: { doc: LegalDoc }) {
 }
 
 export function LegalScreen({ doc, onBack }: { doc: LegalDoc; onBack: () => void }) {
+  useStartAtTop();
   return (
-    <Frame label={doc.title}>
-      <main className="page legal">
-        <h1 className="lead">{doc.title}</h1>
-        <LegalBody doc={doc} />
-        <div className="actions">
-          {CONTACT_URL
-            ? <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
-            : <button type="button" className="btn" disabled>お問い合わせ（準備中）</button>}
-          <button type="button" className="btn" onClick={onBack} autoFocus>トップへ戻る</button>
-        </div>
-      </main>
-    </Frame>
+    <WideCard label={doc.title} className="legal" footer={
+      <div className="actions">
+        {CONTACT_URL
+          ? <a className="btn" href={CONTACT_URL} target="_blank" rel="noopener noreferrer">お問い合わせ</a>
+          : <button type="button" className="btn" disabled>お問い合わせ（準備中）</button>}
+        <button type="button" className="btn" onClick={onBack} autoFocus>トップへ戻る</button>
+      </div>
+    }>
+      <h1 className="lead">{doc.title}</h1>
+      <LegalBody doc={doc} />
+    </WideCard>
   );
 }

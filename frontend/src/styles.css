@@ -547,3 +547,22 @@ button.badge.errand-badge:disabled { cursor: default; }
 
 /* 低い画面では、トップ・登録・ログインのカードの下を空けて、右下のボタン（音・水の動き）と重ねない */
 @media (max-width: 640px) and (max-height: 800px), (max-height: 480px) { .title-screen { padding-bottom: 68px; } }
+
+/* 文章の多い画面（遊び方・規約・結果・着せ替え）：街の背景の上の幅広のカード。本文だけをカードの中で縦に送り、下の操作はいつも見せる */
+.wide-card { width: min(760px, 100%); max-height: calc(100dvh - 48px); text-align: left; background: rgba(251, 247, 236, .97); }
+.wide-card .title-brand { text-align: center; font-size: 24px; }
+.wide-card .lead { font-size: 24px; }
+.wide-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; margin: 0 -10px; padding: 4px 10px; scrollbar-gutter: stable; }
+.wide-body > * { flex: none; }
+.wide-body:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.wide-foot { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wide-foot .actions { margin: 0; }
+.wide-foot .actions .btn { flex: 1 1 0; min-width: max-content; }
+.wide-card .note { color: var(--muted); }
+.wide-foot .note { margin: 0; font-size: 13px; }
+/* 結果：勝敗を大きく、その下に振り返り */
+.wide-card .result-verdict { text-align: center; padding: 22px 20px; }
+.wide-card .result-verdict h1 { font-size: 36px; line-height: 1.35; }
+@media (max-width: 1200px) { .title-screen:has(.wide-card) { padding-bottom: 68px; } .wide-card { max-height: calc(100dvh - 92px); } }
+@media (max-width: 640px) { .wide-card .title-brand { font-size: 20px; } .wide-card .lead { font-size: 20px; } .wide-card .result-verdict h1 { font-size: 28px; } .wide-foot .actions { gap: 8px; } .wide-foot .actions .btn { padding-inline: 10px; font-size: 15px; } }
+@media (max-height: 480px) { .title-visual { position: fixed; } .wide-card { max-height: none; } .wide-body { overflow: visible; } } /* 横向きのスマホは、カードの中ではなく画面ごと送る */

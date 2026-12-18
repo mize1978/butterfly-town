@@ -1,5 +1,5 @@
-// トップ・登録・ログインに共通の背景：街の絵を画面いっぱいに敷き、中央にカード（children）を置く。
-// App が3つの画面を同じこの部品で包むので、カードだけが切り替わり、絵・川の流れは作り直されない。
+// 街のほかの画面（トップ・登録・ログイン・遊び方・規約・着せ替え・結果）に共通の背景：街の絵を画面いっぱいに敷き、中央にカード（children）を置く。
+// App がどの画面も同じこの部品で包むので、カードだけが切り替わり、絵・川の流れは作り直されない。
 // 背景の川だけ、ゆったり流れて見せる（右下のボタンでオン・オフ。オフでは元の静止画）
 import { useCallback, useState, type ReactNode } from "react";
 import { initialWaterOn, saveWaterOn, TitleWater } from "../title/TitleWater";
