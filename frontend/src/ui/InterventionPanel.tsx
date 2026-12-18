@@ -23,6 +23,9 @@ export function InterventionPanel({ playthrough, slotSending, onPlaythroughChang
   const [place, setPlace] = useState<string>("plaza");
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // 送ったが結果が分からない（サーバーでは成立しているかもしれない）。分かるまでは内容を変えさせず、押し直しは同じ介入の再送にする。
+  // 変えて送ると新しい介入になり、前のが成立していれば2回分減るため
+  const [unsure, setUnsure] = useState(false);
   const ids = useMemo(() => new InterventionRequestId(), []);
   const blocked = interventionBlocked(playthrough, sending, slotSending);
 
@@ -35,11 +38,14 @@ export function InterventionPanel({ playthrough, slotSending, onPlaythroughChang
     onSendingChange(true);
     setMessage(null);
     try {
-      const r = await sendIntervention(req);
+      // 返事が届かなかったら、同じ送信番号で1度だけ送り直す（成立済みなら Rails は数えずに前の結果を返す）
+      const r = await sendIntervention(req).catch(() => sendIntervention(req));
+      setUnsure(false);
       if (r.state) onPlaythroughChange(r.state);
       ids.reset();
       if (r.ok && r.event) { onDone(`介入：${describeEvent(r.event)}`, r.event); setOpen(false); } else setMessage(interventionNote(r.error));
     } catch (e) {
+      setUnsure(true);
       setMessage(`${(e as Error).message}。もう一度押すと同じ介入を送り直します（二重には数えません）。`);
     } finally {
       setSending(false);
@@ -56,19 +62,19 @@ export function InterventionPanel({ playthrough, slotSending, onPlaythroughChang
       {blocked && !sending && !slotSending && !open && <span className="slot-note intervention-why">{blocked}</span>}
       {open && (
         <div id="intervention-panel" className="intervention-panel" role="group" aria-label="特殊介入">
-          <fieldset>
+          <fieldset disabled={unsure}>
             <legend>何をする？（どちらも1回ずつ数えます）</legend>
             <label><input type="radio" name="kind" checked={kind === "rumor"} onChange={() => setKind("rumor")} />うわさを流す</label>
             <label><input type="radio" name="kind" checked={kind === "gathering"} onChange={() => setKind("gathering")} />集まる場を作る</label>
           </fieldset>
           {kind === "rumor" ? (
             <p className="intervention-fields">
-              <label>だれに <select value={target} onChange={(e) => setTarget(e.target.value)}>{residentOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
-              <label>なにを <select value={factKey} onChange={(e) => setFactKey(e.target.value)}>{FACTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
+              <label>だれに <select value={target} disabled={unsure} onChange={(e) => setTarget(e.target.value)}>{residentOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}</select></label>
+              <label>なにを <select value={factKey} disabled={unsure} onChange={(e) => setFactKey(e.target.value)}>{FACTS.map((f) => <option key={f.key} value={f.key}>{f.label}</option>)}</select></label>
             </p>
           ) : (
             <p className="intervention-fields">
-              <label>どこで <select value={place} onChange={(e) => setPlace(e.target.value)}>{GATHERING_PLACES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>
+              <label>どこで <select value={place} disabled={unsure} onChange={(e) => setPlace(e.target.value)}>{GATHERING_PLACES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select></label>
               <small>次の朝か昼に開きます。行くかどうかは住民が決めます。</small>
             </p>
           )}

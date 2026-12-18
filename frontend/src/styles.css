@@ -591,8 +591,10 @@ button.badge.errand-badge:disabled { cursor: default; }
 @media (max-height: 480px) { .title-visual { position: fixed; } .wide-card { max-height: none; } .wide-body { overflow: visible; } } /* 横向きのスマホは、カードの中ではなく画面ごと送る */
 
 /* 新しい街のプロローグ：街の景色を少し暗くして、中央に文章。押すとゆっくり消える（.9s は game/prologue.ts の PROLOGUE_FADE_MS と同じ） */
-.prologue { position: absolute; inset: 0; z-index: 12; display: flex; padding: 20px; overflow-y: auto; background: rgba(20, 38, 33, .62) radial-gradient(ellipse 560px 420px at center, rgba(16, 30, 26, .8) 35%, rgba(16, 30, 26, 0) 100%); color: #fbf7ec; animation: prologue-in 1.2s ease-out; }
-.prologue.leaving { animation: none; opacity: 0; transition: opacity .9s ease-in; }
+.prologue { position: absolute; inset: 0; z-index: 12; display: flex; padding: 20px; overflow-y: auto; background: rgba(20, 38, 33, .62) radial-gradient(ellipse 560px 420px at center, rgba(16, 30, 26, .8) 35%, rgba(16, 30, 26, 0) 100%); color: #fbf7ec; transition: opacity 1.2s ease-out; }
+@starting-style { .prologue { opacity: 0; } }
+/* 出かかっている途中で押しても、いまの濃さから消えていく。押した直後から薄くなり始め、押せたことが分かる（ease-out） */
+.prologue.leaving { opacity: 0; transition: opacity .9s ease-out; }
 .prologue-inner { margin: auto; display: grid; gap: 30px; justify-items: center; text-align: center; }
 .prologue p { margin: 0 0 22px; font-size: 20px; line-height: 2; letter-spacing: .04em; text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
 .prologue p:last-child { margin-bottom: 0; }
@@ -603,4 +605,4 @@ button.badge.errand-badge:disabled { cursor: default; }
 .resume-note { position: absolute; z-index: 9; left: 50%; top: 45%; transform: translate(-50%, -50%); margin: 0; padding: 12px 24px; border-radius: 999px; background: rgba(20, 38, 33, .82); color: #fbf7ec; font-weight: 700; white-space: nowrap; pointer-events: none; animation: prologue-in .6s ease-out; }
 @media (max-width: 640px) { .prologue { padding-inline: 12px; } .prologue p { font-size: 15px; letter-spacing: 0; } .resume-note { font-size: 15px; padding: 10px 18px; } }
 @media (max-height: 480px) { .prologue-inner { gap: 12px; } .prologue p { font-size: 14px; line-height: 1.6; margin-bottom: 8px; } }
-@media (prefers-reduced-motion: reduce) { .prologue, .resume-note { animation: none; } .prologue.leaving { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .resume-note { animation: none; } .prologue, .prologue.leaving { transition: none; } }
