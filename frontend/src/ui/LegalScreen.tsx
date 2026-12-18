@@ -13,7 +13,7 @@ const CONTACT_ITEM = "お問い合わせは、Googleフォーム（下の「お�
 
 export const TERMS: LegalDoc = {
   title: "利用規約",
-  updated: "2026年12月18日 制定",
+  updated: "2026年12月19日 制定",
   intro: "この規約は、Butterfly Town（以下「本サービス」）を使うときの決まりです。本サービスを使った時点で、この規約に同意したものとします。",
   sections: [
     { heading: "本サービスについて", items: [
@@ -45,7 +45,7 @@ export const TERMS: LegalDoc = {
 
 export const PRIVACY: LegalDoc = {
   title: "プライバシーポリシー",
-  updated: "2026年12月18日 制定",
+  updated: "2026年12月19日 制定",
   intro: "Butterfly Town（以下「本サービス」）で扱う情報と、その使い方です。本サービスは、ゲームを動かすのに必要な情報だけを扱います。",
   sections: [
     { heading: "運営者", items: [OPERATOR] },
