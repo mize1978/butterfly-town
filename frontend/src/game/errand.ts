@@ -4,8 +4,8 @@
 // 修理の決まり（部品4つ・取り付ける順番・向き）は、着せ替え×スクーター統合モック
 // （~/outputs/butterfly-wardrobe-scooter-mock-v1/mock/repair.js）と同じ。モックと違い、カバーも店でもらわず街で拾う。
 // 部品の置き場所・文は仮。スクーターに乗る機能はまだ作らない（乗れる場所は別に決める）。
-// 一周できる街では、依頼はスクーター修理の店先で受け、部品は商店の裏（裏道）で拾い、修理店の左の作業場の作業台で組み立てる。
-// 裏道へは商店の通りの西の下り道からだけ入れる（工事中の柵の左は通れない）
+// 一周できる街では、依頼はスクーター修理の店先で受け、部品は商店の並びの上の道で拾い、修理店の左の作業場の作業台で組み立てる。
+// 上の道へは商店の左の坂道からだけ入れる（工事中の柵の左は通れない）
 import type { Point } from "../core/world";
 import type { Rect, SampleLine } from "./sample-resident";
 
@@ -15,10 +15,10 @@ export const PART_IDS: readonly PartId[] = ["wheel", "belt", "battery", "cover"]
 // rotation：はめられる向き（度）。initial：拾ったときの向き。depends：先に付けておく部品。where：見つけた場所（文に使う）
 type PartDef = { name: string; pos: Point; rotation: number; initial: number; depends: readonly PartId[]; hint: string; where: string };
 export const PARTS: Record<PartId, PartDef> = {
-  wheel: { name: "後輪", pos: { x: 2450, y: 157 }, rotation: 0, initial: 0, depends: [], hint: "まず足元を安定させよう。丸い車軸へ。", where: "雑貨屋の裏" },
-  belt: { name: "駆動ベルト", pos: { x: 2000, y: 157 }, rotation: 90, initial: 0, depends: ["wheel"], hint: "後輪を付けてから。長い輪を横向きに。", where: "花屋の裏" },
-  battery: { name: "バッテリー", pos: { x: 1500, y: 157 }, rotation: 0, initial: 180, depends: ["belt"], hint: "駆動部分を組んでから。＋端子が上を向くように。", where: "パン屋の裏" },
-  cover: { name: "サイドカバー", pos: { x: 1200, y: 157 }, rotation: 0, initial: 0, depends: ["wheel", "belt", "battery"], hint: "中の部品をすべて付けたら、最後に閉じよう。", where: "裏道の西のはずれ（下り道の上）" }
+  wheel: { name: "後輪", pos: { x: 2450, y: 157 }, rotation: 0, initial: 0, depends: [], hint: "まず足元を安定させよう。丸い車軸へ。", where: "雑貨屋の上の道" },
+  belt: { name: "駆動ベルト", pos: { x: 2000, y: 157 }, rotation: 90, initial: 0, depends: ["wheel"], hint: "後輪を付けてから。長い輪を横向きに。", where: "花屋の上の道" },
+  battery: { name: "バッテリー", pos: { x: 1500, y: 157 }, rotation: 0, initial: 180, depends: ["belt"], hint: "駆動部分を組んでから。＋端子が上を向くように。", where: "パン屋の上の道" },
+  cover: { name: "サイドカバー", pos: { x: 1200, y: 157 }, rotation: 0, initial: 0, depends: ["wheel", "belt", "battery"], hint: "中の部品をすべて付けたら、最後に閉じよう。", where: "上の道の左のはずれ（坂道を上がった所）" }
 };
 
 // 街の中で近づいて使える場所。hit はタップで選ぶ範囲（pos からの相対・論理座標）。
@@ -74,7 +74,7 @@ const yes = (next: Repair, message: string): Outcome => ({ ok: true, next, messa
 
 export function accept(r: Repair): Outcome {
   if (r.accepted) return no(r, "依頼はもう受けています。");
-  return yes({ ...r, accepted: true }, "依頼を受けました。商店の裏道で部品を4つ探して、店の左の作業台へ持っていこう。裏道へは、商店の通りの西の下り道から上がれる。");
+  return yes({ ...r, accepted: true }, "依頼を受けました。商店の並びの上の道で部品を4つ探して、店の左の作業台へ持っていこう。上の道へは、商店の左の坂道から上がれる。");
 }
 
 export function collect(r: Repair, id: PartId): Outcome {
@@ -131,7 +131,7 @@ export function shopReply(r: Repair): Reply {
       lines: [
         { speaker: "resident", text: "整備士のルカ。この古いスクーター、一緒に直してみない？" },
         { speaker: "resident", text: "後輪・駆動ベルト・バッテリー・サイドカバー。この4つが足りなくてね。街で見かけたら、集めてきてほしい。" },
-        { speaker: "note", text: "部品は商店の裏道にあります。裏道へは、商店の通りの西の下り道から上がれます。集めたら、この店の左の作業場にある作業台で組み立てます。" }
+        { speaker: "note", text: "部品は商店の並びの上の道にあります。上の道へは、商店の左の坂道から上がれます。集めたら、この店の左の作業場にある作業台で組み立てます。" }
       ],
       action: { kind: "accept", label: "依頼を受ける" }
     };
@@ -150,14 +150,14 @@ export function shopReply(r: Repair): Reply {
       lines: [
         { speaker: "resident", text: `足りないのは、あと${missing.map((id) => PARTS[id].name).join("・")}。` },
         { speaker: "resident", text: `${missing.map((id) => PARTS[id].where).join("、")}のあたりで見かけたって話。` },
-        { speaker: "note", text: "集めた分から、店の左の作業台で組み立てられます（裏道を西へ回り、左の大通りを下りると着きます）。" }
+        { speaker: "note", text: "集めた分から、店の左の作業台で組み立てられます（上の道を左へ戻って坂道を下り、左の大通りを下りると着きます）。" }
       ]
     };
   }
   return {
     lines: [
       { speaker: "resident", text: "4つそろったね。ありがとう。" },
-      { speaker: "note", text: "店の左の作業台で、合う場所にはめて組み立てます（裏道を西へ回り、左の大通りを下りると着きます）。" }
+      { speaker: "note", text: "店の左の作業台で、合う場所にはめて組み立てます（上の道を左へ戻って坂道を下り、左の大通りを下りると着きます）。" }
     ]
   };
 }
@@ -176,11 +176,11 @@ export const partFind = (id: PartId): readonly SampleLine[] => [
 // 住民に聞く「部品のこと」（#64）。返事は LLM ではなく、ゲームの処理で決めた固定のヒント。
 // #32 の会話と同じ1時間帯1回の会話枠に数える（Rails に話題 parts として送り、受け付けられたらこの文を出す）。
 // 聞けるのは依頼を受けてから修理が終わるまで。場所は直接言わず、場所の特徴で言う
-const PART_HINTS: Record<PartId, string> = {
-  wheel: "かごや樽が並ぶお店の裏で、丸くて黒いものが転がってるのを見たよ。",
-  belt: "花の香りがするお店の裏で、細長い輪っかが落ちてたな。",
-  battery: "パンの焼けるにおいがするお店の裏で、四角くて重そうな箱を見かけたよ。",
-  cover: "お店の裏の道を西へ行ききったあたりで、板みたいなものが光ってた。"
+export const PART_HINTS: Record<PartId, string> = {
+  wheel: "かごや樽が並ぶお店の上の道で、丸くて黒いものが転がってるのを見たよ。",
+  belt: "花の香りがするお店の上の道で、細長い輪っかが落ちてたな。",
+  battery: "パンの焼けるにおいがするお店の上の道で、四角くて重そうな箱を見かけたよ。",
+  cover: "お店の上の道を左へ行ききったあたりで、板みたいなものが光ってた。"
 };
 export const canAskAboutParts = (r: Repair): boolean => r.accepted && !r.done;
 // まだ見つけていない部品から、住民ごとに1つ選んでヒントを返す（住民によって違う部品を聞ける）。全部見つけたら作業台へ促す

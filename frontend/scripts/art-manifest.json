@@ -66,5 +66,9 @@
   "town.webp": {
     "sha256": "8a0795a33928fd360615e508b90696ee776563fed040ed0712be76504dd3d72a",
     "bytes": 2294504
+  },
+  "town-top.webp": {
+    "sha256": "7f09be15b7f9cb199d3b605f3a2d1df56676b46bf93f493e8129029fa034f4dc",
+    "bytes": 158246
   }
 }

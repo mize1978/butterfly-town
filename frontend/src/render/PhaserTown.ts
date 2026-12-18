@@ -16,8 +16,8 @@ import { effectFrame, FLOCK_TONES } from "../game/butterfly";
 // 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
 import { ART_BASE, BG_EXT } from "../game/art";
 
-const MARGIN_BLEND = 40; // 余白を絵の上に重ねてなじませる高さ（論理座標。裏道より上の茂みの中だけ）
-const MARGIN_BAND = 40; // 絵の上の余白の色に使う、絵の上の端の帯の高さ（論理座標。木の茂みとカフェの屋根の上の端だけ）
+const TOP_ART_HEIGHT = 125; // 絵の上の端の続きの絵の高さ（論理座標。地図の margin.top はこれ以下にする）
+const topArt = (background: string) => `${background}-top`;
 
 // 住民の立ち絵は住民ごとに別（core/resident-art.ts）。足元を住民の位置に合わせて描く
 const LABEL_GAP = 12; // 頭頂と名札の間（論理座標）
@@ -69,8 +69,8 @@ class TownScene extends Phaser.Scene {
   constructor() { super("town"); }
   init(data: SceneData) { this.hooks = data; this.session = data.session; }
 
-  private files() { return [this.session.town.background, ...SPRITE_FILES, ...RESIDENT_ART_FILES, ...(this.session.npcs.length ? NPC_ART_FILES : [])]; }
-  private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : "png"}`; }
+  private files() { return [this.session.town.background, ...(this.session.town.margin?.top ? [topArt(this.session.town.background)] : []), ...SPRITE_FILES, ...RESIDENT_ART_FILES, ...(this.session.npcs.length ? NPC_ART_FILES : [])]; }
+  private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : name === topArt(this.session.town.background) ? "webp" : "png"}`; }
 
   preload() {
     this.load.on("loaderror", (f: Phaser.Loader.File) => this.fail(`素材の読み込みに失敗：${this.fileName(f.key)}`));
@@ -140,32 +140,11 @@ class TownScene extends Phaser.Scene {
       this.textures.addCanvas(`foreground-${i}`, f.canvas);
       this.add.image(f.x, f.y, `foreground-${i}`).setOrigin(0, 0).setDepth(3);
     });
-    // 絵の上の余白：絵の上の端の色（木の茂み）を、ぼかして上へ続け、上ほど暗い茂みの陰にする。
-    // そのまま折り返すと上下逆の家や木が見えるので、絵の上の端の帯を小さく縮めてから、2倍ずつなめらかに引き伸ばしてぼかす
-    // （一度に大きく引き伸ばすと、ぼかしがモザイク状に見える）。絵との境目は、余白の下の端を絵の上に少し重ね、だんだん透明にしてなじませる
-    const top = town.margin?.top ?? 0;
-    if (top > 0) {
-      const H = top + MARGIN_BLEND, W = Math.ceil(bd.width / 2), h = Math.ceil(H / 2); // 半分の細かさで十分（ぼかした絵なので）
-      let m = document.createElement("canvas");
-      m.width = Math.ceil(src.width / 32); m.height = 6;
-      const smooth = (c: HTMLCanvasElement) => { const g = c.getContext("2d")!; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; return g; };
-      smooth(m).drawImage(src, 0, 0, src.width, MARGIN_BAND * (src.height / bd.height), 0, 0, m.width, m.height);
-      while (m.width < W || m.height < h) {
-        const n = document.createElement("canvas");
-        n.width = Math.min(W, m.width * 2); n.height = Math.min(h, m.height * 2);
-        smooth(n).drawImage(m, 0, 0, n.width, n.height);
-        m = n;
-      }
-      const g = m.getContext("2d")!;
-      const shade = g.createLinearGradient(0, 0, 0, h);
-      shade.addColorStop(0, "rgba(22, 36, 20, 0.9)"); shade.addColorStop(0.55, "rgba(30, 48, 26, 0.45)"); shade.addColorStop(top / H, "rgba(30, 48, 26, 0)");
-      g.fillStyle = shade; g.fillRect(0, 0, W, h);
-      const fade = g.createLinearGradient(0, 0, 0, h); // 下の端（絵に重ねる帯）をだんだん透明に
-      fade.addColorStop(0, "rgba(0,0,0,1)"); fade.addColorStop(top / H, "rgba(0,0,0,1)"); fade.addColorStop(1, "rgba(0,0,0,0)"); // 絵の上の端までは不透明（境目に線が出ない）
-      g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(0, 0, W, h);
-      this.textures.addCanvas("margin-top", m);
-      this.textures.get("margin-top").setFilter(Phaser.Textures.FilterMode.LINEAR);
-      this.add.image(bd.x, bd.y - top, "margin-top").setOrigin(0, 0).setDisplaySize(bd.width, H).setDepth(0.05);
+    // 絵の上の余白：絵の上の端の続きの絵（茂みと空）を、絵のすぐ上に置く。下の端は絵の上の端と同じ画素なので、つながって見える
+    if (town.margin?.top) {
+      const key = topArt(town.background);
+      this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.add.image(bd.x, bd.y + 0.5, key).setOrigin(0, 1).setDisplaySize(bd.width, TOP_ART_HEIGHT).setDepth(0.01); // 0.5 重ねて、つなぎ目の線を出さない
     }
     this.ring = this.add.graphics().setDepth(4);
     this.flock = FLOCK_TONES.map((tone) => makeButterfly(this, tone).setDepth(3.8).setVisible(false)); // 名札より手前・目標の輪より奥

@@ -22,6 +22,6 @@ describe("部品の案内", () => {
       ...SORA.lines.map((l) => l.text), ...LANDMARKS.map((l) => l.name), stopHint(TOWN.spawn, taken.next)!, ...PART_IDS.map((id) => PARTS[id].where)];
     for (const t of texts) expect(t).not.toMatch(/裏道|下り道|西|の裏/);
     for (const t of [taken.message, shopReply(START).lines.at(-1)!.text, SORA.lines[0].text]) { expect(t).toContain("上の道"); expect(t).toContain("坂道"); }
-    expect(nextStop(taken.next)!.name).toBe("上の道の入口（商店の左の坂道）");
+    expect(nextStop(taken.next)!.name).toBe("上の道へ上がる坂道");
   });
 });
