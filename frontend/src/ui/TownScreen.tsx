@@ -13,7 +13,7 @@ import { InterventionRequestId } from "../game/intervention";
 import { fetchTown } from "../api/town";
 import type { Town } from "../core/world";
 import { Session } from "../game/session";
-import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isNpcSpot, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, SHOP, shopReply, type NpcSpotId, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
+import { accept, BENCH, benchNote, canAskAboutParts, canUseBench, collect, errandBadge, isNpcSpot, isResidentSpot, partHint, START, partFind, partOfSpot, PARTS, residentSpotId, SHOP, shopReply, type NpcSpotId, type PartSpotId, type Repair, type ResidentSpotId, type SpotId } from "../game/errand";
 import { LUKA, TALKING_NPCS, talkingNpc } from "../game/fixed-npcs";
 import { awayLine, placeResidents, residentName, talkLabels } from "../game/residents";
 import { LONGEST_ERRAND, longestStatus, longestWhere } from "../game/info-reserve";
@@ -35,6 +35,9 @@ import { FIRST_HINT, RESUME_NOTE_MS, resumeLine, type Intro } from "../game/prol
 import { PHONE_QUERY } from "../game/view-size";
 import { InterventionPanel } from "./InterventionPanel";
 import { slotAdvanceBlocked } from "../game/intervention";
+import { RefreshGate, refreshedState, refreshNote } from "../game/state-refresh";
+import { fetchPlaythrough } from "../api/playthrough";
+import { fetchResult } from "../api/result";
 import { actionLabel } from "../game/action-label";
 import { FESTIVAL_GUIDE, festivalNote } from "../game/festival-note";
 import { afterClose, aheadNote, budgetStop, describeEvent, nextStepLabel, outcomeNote, slotLabel, SlotAdvancer, statusLabel, type BudgetStop } from "../game/time-slot";
@@ -91,6 +94,31 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
   const [budgetPending, setBudgetPending] = useState(false); // 予算不足の案内をまだ見てもらっていない（別の画面を開いていた）
   const slotButton = useRef<HTMLButtonElement>(null);
   const [intervening, setIntervening] = useState(false); // 特殊介入（#33）を送っている間は、時間帯を進めない
+
+  // 別のタブ・ウィンドウから戻ったら、Rails の状態を読み直して合わせる。送信と重なったときの順番は RefreshGate が決める
+  const shown = useRef({ playthrough, onPlaythroughChange });
+  shown.current = { playthrough, onPlaythroughChange };
+  const gate = useMemo(() => new RefreshGate(
+    async () => { const current = await fetchPlaythrough(); return { current, result: current ? null : await fetchResult() }; },
+    ({ current, result }) => {
+      const before = shown.current.playthrough;
+      const after = before && refreshedState(before, current, result);
+      if (!before || !after) return;
+      shown.current.onPlaythroughChange(after);
+      const note = refreshNote(before, after);
+      // 時間帯が変わっていたら、前の時間帯の「もう一度送る」は消す（押すと次の時間帯を進めてしまうため）
+      if (note) setSlot((v) => (after.status === "finished" || after.timeIndex !== before.timeIndex ? { ...SLOT_IDLE, note } : { ...v, note }));
+    }
+  ), []);
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible" && shown.current.playthrough?.status === "in_progress") gate.request(); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    window.addEventListener("pageshow", back);
+    return () => { gate.stop(); document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); window.removeEventListener("pageshow", back); };
+  }, [gate]);
+  // 返事が届かなかった会話。読み直して「もう話した」になっても、同じ話題だけは同じ送信番号で送り直せるようにする（返事を受け取るため）
+  const [lostTalk, setLostTalk] = useState<string | null>(null);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -191,16 +219,22 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
       return [{ label: "世間話", lines: SAMPLE_RESIDENT.lines }, ...parts];
     }
     return talkTopics(playthrough, canAskAboutParts(repair)).map((t): Topic => ({
-      label: t.label, disabled: t.disabled,
+      label: t.label, disabled: lostTalk === `${key}:${t.key}:${playthrough.timeIndex}` ? null : t.disabled,
       load: async () => {
-        const id = talkIds.for(`${key}:${t.key}:${playthrough.timeIndex}`);
+        const content = `${key}:${t.key}:${playthrough.timeIndex}`;
+        const id = talkIds.for(content);
+        gate.begin();
         try {
           const r = await sendConversation({ resident: key, topic: t.key, requestId: id });
           talkIds.reset();
+          setLostTalk(null);
           if (r.state) onPlaythroughChange(r.state);
           return answerLines(r, t.key === "parts" ? partHint(repair, key).lines : undefined);
         } catch (e) {
+          setLostTalk(content);
           return [{ speaker: "note", text: `${(e as Error).message}。もう一度話しかけると、同じ会話を送り直します（二重には数えません）。` }];
+        } finally {
+          gate.end();
         }
       }
     }));
@@ -217,7 +251,9 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
   const reply = shopReply(repair);
   const partOpen = overlay ? partOfSpot(overlay as SpotId) : null;
   const npcTalk = overlay && isNpcSpot(overlay as SpotId) ? talkingNpc(overlay as NpcSpotId) : null;
-  const talking = overlay && isResidentSpot(overlay as SpotId) ? session?.residentOf(overlay as ResidentSpotId) ?? null : null;
+  // 会話の相手は、話している間に街から離れても（別の画面で時間帯が進んだなど）変えない。画面だけ消えて操作できなくなるのを防ぐ
+  const talker = overlay && isResidentSpot(overlay as SpotId) ? playthrough?.residents.find((r) => residentSpotId(r.key) === overlay) : undefined;
+  const talking = talker ? { key: talker.key, name: residentName(talker.key) } : null;
 
   // 誰かと話す・何かを調べる・時間帯を進めると、最初の案内は終わり、いつもの案内に戻る
   useEffect(() => {
@@ -247,6 +283,7 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
     if (!playthrough || slotAdvanceBlocked({ finished, slotSending: slot.sending, intervening })) return;
     setSlot((v) => ({ ...v, sending: true, error: null, note: null }));
     setBudgetPending(false);
+    gate.begin();
     try {
       const r = await advancer.advance(playthrough.timeIndex);
       if (r.ok) {
@@ -262,6 +299,8 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
       }
     } catch (e) {
       setSlot((v) => ({ ...v, sending: false, error: (e as Error).message }));
+    } finally {
+      gate.end();
     }
   };
 
@@ -295,7 +334,7 @@ export function TownScreen({ intro = null, onIntroDone, playthrough, onPlaythrou
             <small>{nextStepLabel(playthrough)}</small>
           </button>
           <InterventionPanel playthrough={playthrough} slotSending={slot.sending} onPlaythroughChange={onPlaythroughChange}
-            onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={setIntervening} />
+            onDone={(text, event) => { setSlot((v) => ({ ...v, error: null, note: text })); releaseButterfly(event); }} onSendingChange={(sending) => { setIntervening(sending); if (sending) gate.begin(); else gate.end(); }} />
         </>
       )}
       <div id="slot-result" className="slot-result" aria-live="polite">

@@ -53,7 +53,7 @@ describe("街の画面に戻ったとき", () => {
     await last(P).answer(json(raw({ time_index: 2, interventions_left: 1, talk_available: false })));
     expect(left()).toBe("残り1回");
     expect(status()).toContain("時間帯 3/15");
-    expect(host.querySelector("#slot-result")!.textContent).toContain("ほかの画面で街が進んでいました");
+    expect(host.querySelector("#slot-result")!.textContent).toContain("最新に合わせました");
     await act(async () => host.querySelector<HTMLElement>(".ren")!.click());
     expect(host.querySelector<HTMLButtonElement>(".talk-topic")!.disabled).toBe(true);
   });
@@ -64,7 +64,7 @@ describe("街の画面に戻ったとき", () => {
     await back();
     await last(P).lose();
     expect(left()).toBe("残り3回");
-    expect(host.querySelector("#slot-result")!.textContent).not.toContain("ほかの画面");
+    expect(host.querySelector("#slot-result")!.textContent).not.toContain("最新に合わせました");
   });
 
   it("裏に回ったときは読み直さない", async () => {
