@@ -8,7 +8,7 @@ import { statusLabel } from "./time-slot";
 export const LONGEST_ERRAND = errandBadge({ ...START, accepted: true, collected: PART_IDS });
 
 // 時間帯の札：時間帯は最後、祭りの準備は2桁、介入は残りの最大（3）
-export const longestStatus = (timeSlots: number) => statusLabel({ timeIndex: timeSlots - 1, timeSlots, festivalProgress: 99, interventionsLeft: 3 });
+export const longestStatus = (timeSlots: number, successProgress?: number) => statusLabel({ timeIndex: timeSlots - 1, timeSlots, festivalProgress: 99, successProgress, interventionsLeft: 3 });
 
 // 家にいる住民の札の行き先：場所の名前のうちいちばん長いもの
 export const longestWhere = (town: Town) => [...Object.values(town.places).map((p) => p.name), ...Object.values(town.offstage)]
