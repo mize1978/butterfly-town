@@ -13,8 +13,8 @@ import type { PlacedResident } from "../game/residents";
 import type { ViewSize } from "../core/camera";
 import { desktopViewSize, PHONE_QUERY, phoneViewSize, RESIDENT_TAG_FLOOR, RESIDENT_TAG_GAP, residentTagY, tagBelowHud, tagStyle } from "../game/view-size";
 import { effectFrame, FLOCK_TONES } from "../game/butterfly";
-// 背景（街全体の絵）は軽くした WebP を読む（game/art.ts）。人物の絵は PNG のまま
-import { ART_BASE, BG_EXT } from "../game/art";
+// 背景（街全体の絵）と主人公の絵は軽くした WebP を読む（game/art.ts）。住民・固定NPC の絵は PNG のまま
+import { ART_BASE, BG_EXT, SPRITE_EXT } from "../game/art";
 
 const TOP_ART_HEIGHT = 125; // 絵の上の端の続きの絵の高さ（論理座標。地図の margin.top はこれ以下にする）
 const topArt = (background: string) => `${background}-top`;
@@ -70,7 +70,7 @@ class TownScene extends Phaser.Scene {
   init(data: SceneData) { this.hooks = data; this.session = data.session; }
 
   private files() { return [this.session.town.background, ...(this.session.town.margin?.top ? [topArt(this.session.town.background)] : []), ...SPRITE_FILES, ...RESIDENT_ART_FILES, ...(this.session.npcs.length ? NPC_ART_FILES : [])]; }
-  private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : name === topArt(this.session.town.background) ? "webp" : "png"}`; }
+  private fileName(name: string) { return `${name}.${name === this.session.town.background ? BG_EXT : name === topArt(this.session.town.background) ? "webp" : SPRITE_FILES.includes(name) ? SPRITE_EXT : "png"}`; }
 
   preload() {
     this.load.on("loaderror", (f: Phaser.Loader.File) => this.fail(`素材の読み込みに失敗：${this.fileName(f.key)}`));

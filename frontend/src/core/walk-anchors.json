@@ -1,6 +1,6 @@
 {
   "girl-walk-base": {
-    "image": "girl-walk-base.png",
+    "image": "girl-walk-base.webp",
     "canvasSize": [
       1254,
       1254
@@ -61,7 +61,7 @@
     ]
   },
   "girl-walk-se-base": {
-    "image": "girl-walk-se-base.png",
+    "image": "girl-walk-se-base.webp",
     "canvasSize": [
       1536,
       1024
@@ -174,7 +174,7 @@
     ]
   },
   "girl-walk-ne-base": {
-    "image": "girl-walk-ne-base.png",
+    "image": "girl-walk-ne-base.webp",
     "canvasSize": [
       1536,
       1024
@@ -287,7 +287,7 @@
     ]
   },
   "girl-walk-s-base": {
-    "image": "girl-walk-s-base.png",
+    "image": "girl-walk-s-base.webp",
     "canvasSize": [
       1536,
       1024
@@ -375,7 +375,7 @@
     ]
   },
   "girl-idle-s-base": {
-    "image": "girl-idle-s-base.png",
+    "image": "girl-idle-s-base.webp",
     "canvasSize": [
       1024,
       1536
@@ -398,7 +398,7 @@
     ]
   },
   "girl-idle-se-base": {
-    "image": "girl-idle-se-base.png",
+    "image": "girl-idle-se-base.webp",
     "canvasSize": [
       1024,
       1536
@@ -421,7 +421,7 @@
     ]
   },
   "girl-idle-e-base": {
-    "image": "girl-idle-e-base.png",
+    "image": "girl-idle-e-base.webp",
     "canvasSize": [
       1024,
       1536
@@ -444,7 +444,7 @@
     ]
   },
   "girl-idle-ne-base": {
-    "image": "girl-idle-ne-base.png",
+    "image": "girl-idle-ne-base.webp",
     "canvasSize": [
       1024,
       1536
@@ -467,7 +467,7 @@
     ]
   },
   "girl-idle-n-base": {
-    "image": "girl-idle-n-base.png",
+    "image": "girl-idle-n-base.webp",
     "canvasSize": [
       1024,
       1536

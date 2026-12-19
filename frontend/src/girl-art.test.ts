@@ -17,7 +17,7 @@ describe("主人公の絵（WebP）", () => {
     expect(Object.keys(manifest)).toContain(`${name}.webp`);
     expect(Object.keys(manifest)).not.toContain(`${name}.png`);
     const b = fs.readFileSync(`${proc.cwd()}/public/art/${name}.webp`);
-    expect(String.fromCharCode(...b.slice(8, 16))).toBe("WEBPVP8X");
+    expect(Array.from(b as Uint8Array).slice(8, 16).map((c) => String.fromCharCode(c)).join("")).toBe("WEBPVP8X");
     expect(b[20] & 0x10).toBe(0x10); // 透過あり
     expect([u24(b, 24) + 1, u24(b, 27) + 1]).toEqual((anchors as Record<string, { canvasSize: number[] }>)[name].canvasSize);
   });

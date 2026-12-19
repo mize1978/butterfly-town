@@ -1,6 +1,7 @@
 // S04 着せ替え（街へ出る準備）。いま歩行素材があるのは女の子・アイボリー衣装だけなので、選べるのはその1つ。
 // ほかの衣装は未決定・未制作のため、選べるように見せない
 import { useState } from "react";
+import { spriteUrl } from "../game/art";
 import { useStartAtTop, WideCard } from "./WideCard";
 
 export function DressScreen({ onEnter, onBack }: { onEnter: () => void; onBack: () => void }) {
@@ -18,7 +19,7 @@ export function DressScreen({ onEnter, onBack }: { onEnter: () => void; onBack: 
         <div className="avatar">
           {missing
             ? <p className="note">人物の画像を読み込めません（frontend で `npm run art` を実行してください）</p>
-            : <img src="art/girl-idle-s-base.png" alt="アイボリーの衣装の女の子" onError={() => setMissing(true)} />}
+            : <img src={spriteUrl("girl-idle-s-base")} alt="アイボリーの衣装の女の子" onError={() => setMissing(true)} />}
         </div>
         <section aria-labelledby="outfit-h">
           <h2 id="outfit-h">衣装を選ぶ</h2>

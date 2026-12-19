@@ -1,39 +1,39 @@
 {
-  "girl-idle-e-base.png": {
-    "sha256": "e3adf8da4d03b7c742121ec321f8ebfac88c2d7cf538b1d816776fe25a385da2",
-    "bytes": 1471126
+  "girl-idle-e-base.webp": {
+    "sha256": "244aae97cc16ba653da54f9b8b68dcbd97a896ba5d3ca2807311e299550facbd",
+    "bytes": 154154
   },
-  "girl-idle-n-base.png": {
-    "sha256": "beddadda07bf4741b602738bcf0e9a19ea46c9fbbbf388a8adbe242c3156cbce",
-    "bytes": 1620395
+  "girl-idle-n-base.webp": {
+    "sha256": "6f73dc43807fe58ec7363cc3bb561b6aef1969000c4658950f71896697915ac4",
+    "bytes": 192642
   },
-  "girl-idle-ne-base.png": {
-    "sha256": "ec88e541150f4c161843a8925b054958ed83e77a93967e8cbb2ec445591c3b26",
-    "bytes": 1541050
+  "girl-idle-ne-base.webp": {
+    "sha256": "eddd70b4ce58553efaacae294bb9f90cfa6d48978ed49cf85a4034505225c2a7",
+    "bytes": 169830
   },
-  "girl-idle-s-base.png": {
-    "sha256": "d704f2c71b26a56ff159588517ad76744654ef8036110da595ed2f00e5d325c9",
-    "bytes": 1663187
+  "girl-idle-s-base.webp": {
+    "sha256": "c5076bcaa76dbc83b6d6719e608c8946ed8f0b4c33642e7f2347b3dd0b712609",
+    "bytes": 202452
   },
-  "girl-idle-se-base.png": {
-    "sha256": "367bca7fa43e0523ab3720622b1a2174283ea70d3d3f56bd2bba17f7501ab256",
-    "bytes": 1577543
+  "girl-idle-se-base.webp": {
+    "sha256": "543399bd26cc39b96f61a0474181741c8c76dfc050cb2b9e60f588df273cc595",
+    "bytes": 177598
   },
-  "girl-walk-base.png": {
-    "sha256": "74a04285a70d149c2def7154d3702a72ad6add30cbab96c2a18a9d6df445be56",
-    "bytes": 949447
+  "girl-walk-base.webp": {
+    "sha256": "23c7f063ef7fba75f9ef866e26c4b84ee17ce371e1695d70bd099a44f30ab6f5",
+    "bytes": 281642
   },
-  "girl-walk-ne-base.png": {
-    "sha256": "875b4ae2cf4d5d103ee50cf7e3315b6eed51bd570a6f3177359431e484ea447f",
-    "bytes": 2078784
+  "girl-walk-ne-base.webp": {
+    "sha256": "c4dac012ec47cd681e949e0443bf0e4d80ecc7a51ca29a95eaf39664e9c7d6be",
+    "bytes": 387270
   },
-  "girl-walk-s-base.png": {
-    "sha256": "e272f0d2557cd0dea49a31a88151ee38f726ddc244bcbe85bfe7148f98c79190",
-    "bytes": 1723213
+  "girl-walk-s-base.webp": {
+    "sha256": "5258b28233dee35f417f14c73d33f87cd8e23ea50a24d084459264668759a99c",
+    "bytes": 247116
   },
-  "girl-walk-se-base.png": {
-    "sha256": "2acb13ff4c7ed5d6b928ce1e3933297ba4df977c60c4c903958fe9fa1d902843",
-    "bytes": 1998201
+  "girl-walk-se-base.webp": {
+    "sha256": "665d07e374804e0df3826f247cc6b7ebbf76e3a4962c446ea343fee665e60ae0",
+    "bytes": 339874
   },
   "npc-baker.png": {
     "sha256": "7337bf2cc4df2e7ef0f1f67f16e181963d7a0072c03c23d36b5f51a25257febe",
