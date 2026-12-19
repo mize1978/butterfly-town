@@ -155,7 +155,7 @@ for (const r of Object.values(residentArt.npcs)) {
 mkdirSync(OUT, { recursive: true });
 for (const [key, img] of outputs) {
   const file = join(OUT, `${key}.png`);
-  if (existsSync(file) && !FORCE) { console.log(`そのまま：${file}（既にある絵は上書きしない）`); continue; }
+  if ((existsSync(file) || existsSync(join(OUT, `${key}.webp`))) && !FORCE) { console.log(`そのまま：${file}（既にある絵は上書きしない）`); continue; }
   writeFileSync(file, png(img));
   console.log(`書き出し：${file}`);
 }

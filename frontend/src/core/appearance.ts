@@ -17,7 +17,7 @@ const MEASURED = walkAnchors as Record<string, Registration>;
 export const WALK_HEIGHT = 195;
 
 export type Pose = {
-  texture: string; // 画像のキー（= public/art/<texture>.png）
+  texture: string; // 画像のキー（= public/art/<texture>.webp）
   frame: number; // シート内のコマ番号
   rect: Rect; // 切り出し範囲
   moving: boolean;

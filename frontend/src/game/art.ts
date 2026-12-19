@@ -4,5 +4,8 @@
 export const ART_BASE = "art/";
 declare const __BG_EXT__: "webp" | "png";
 const BUILT_EXT: "webp" | "png" = typeof __BG_EXT__ === "undefined" ? "webp" : __BG_EXT__;
-export const BG_EXT = new URLSearchParams(window.location.search).get("bg") === "png" ? "png" : BUILT_EXT;
+export const BG_EXT = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("bg") === "png" ? "png" : BUILT_EXT;
 export const backgroundUrl = (name: string) => `${ART_BASE}${name}.${BG_EXT}`;
+// 主人公の絵（歩行シートと待機姿勢）も軽くした WebP。大きさは元の PNG と同じ。仮素材のときは背景と同じく PNG
+export const SPRITE_EXT = BUILT_EXT;
+export const spriteUrl = (name: string) => `${ART_BASE}${name}.${SPRITE_EXT}`;
